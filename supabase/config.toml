@@ -1,0 +1,9 @@
+# Minimal Supabase CLI config. The Supabase GitHub integration (working
+# directory ".") reads supabase/migrations/ from this repo and applies new
+# migrations to the production project when they are merged to main.
+# For production deploys it only uses migrations (and Edge Functions /
+# buckets declared here, none yet); API and Auth settings below are ignored.
+project_id = "dive-fish-app"
+
+[db]
+major_version = 17

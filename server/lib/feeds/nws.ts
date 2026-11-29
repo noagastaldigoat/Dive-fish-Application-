@@ -74,12 +74,12 @@ export function toMph(q: Quantity | undefined): number | null {
 
 const round = (n: number | null) => (n === null ? null : Math.round(n));
 
-export function parseLatestObservation(json: string): WindObservation | null {
-  const p = (JSON.parse(json) as { properties?: Record<string, unknown> }).properties;
+function parseObservationProps(p: Record<string, unknown> | undefined): WindObservation | null {
   if (!p || typeof p.timestamp !== 'string') return null;
   const speed = toMph(p.windSpeed as Quantity);
   const dir = (p.windDirection as Quantity | undefined)?.value ?? null;
-  // A station that lost its wind sensor still posts temperature etc.
+  // A station that lost its wind sensor (or a special report) still posts
+  // temperature etc. with windSpeed null.
   if (speed === null) return null;
   return {
     observedAt: new Date(p.timestamp).toISOString(),
@@ -88,6 +88,19 @@ export function parseLatestObservation(json: string): WindObservation | null {
     // Calm winds come with direction 0; that isn't "from the north".
     directionDeg: speed === 0 ? null : dir,
   };
+}
+
+/** /stations/<id>/observations/latest */
+export function parseLatestObservation(json: string): WindObservation | null {
+  return parseObservationProps((JSON.parse(json) as { properties?: Record<string, unknown> }).properties);
+}
+
+/** /stations/<id>/observations?limit=N : the newest observation that has wind. */
+export function parseObservationList(json: string): WindObservation | null {
+  const feats = (JSON.parse(json) as { features?: { properties?: Record<string, unknown> }[] }).features ?? [];
+  const all = feats.map((f) => parseObservationProps(f.properties)).filter((o): o is WindObservation => o !== null);
+  all.sort((a, b) => b.observedAt.localeCompare(a.observedAt));
+  return all[0] ?? null;
 }
 
 /** "PT1H", "PT3H", "P1DT6H" → hours. */
@@ -149,7 +162,9 @@ export async function fetchStationWind(id: string, now = new Date()): Promise<Fe
   const source = stationSource(id);
   const fetchedAt = now.toISOString();
   try {
-    const obs = parseLatestObservation(await fetchText(`${API}/stations/${id}/observations/latest`, 8000, geoJson));
+    // "latest" can be a special report without wind; the recent list
+    // always has the hourly reports.
+    const obs = parseObservationList(await fetchText(`${API}/stations/${id}/observations?limit=12`, 8000, geoJson));
     if (!obs) return { status: 'unavailable', data: null, source, fetchedAt, error: 'Station has no wind reading' };
     const age = (now.getTime() - Date.parse(obs.observedAt)) / 3_600_000;
     return { status: age > WIND_STALE_HOURS ? 'stale' : 'ok', data: obs, source, fetchedAt };

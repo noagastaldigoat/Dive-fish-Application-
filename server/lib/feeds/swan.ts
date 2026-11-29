@@ -20,6 +20,8 @@ const ERDDAP = 'https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui';
 const BOX = 0.01;
 /** The model is re-run daily; if its first hour ahead of now is this far off, the run is missing. */
 export const SWAN_MAX_GAP_HOURS = 6;
+/** Cells whose waves never reach this height are enclosed basins (harbors). */
+const MIN_WAVE_M = 0.05;
 
 export function swanSource(): Source {
   return {
@@ -104,6 +106,9 @@ export function parseSwanCsv(csv: string, spotLat: number, spotLon: number): Swa
   for (const c of cells.values()) {
     // A cell that is dry most of the time is land or a wetting/drying edge.
     if (c.wet < c.hours.length / 2) continue;
+    // A cell that never sees waves is inside a harbor or behind a breakwall,
+    // which is not where anyone dives or casts from.
+    if (Math.max(...c.hours.map((h) => h.heightM ?? 0)) < MIN_WAVE_M) continue;
     const d = distanceKm(spotLat, spotLon, c.lat, c.lon);
     if (!best || d < best.d) best = { ...c, d };
   }

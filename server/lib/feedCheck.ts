@@ -7,7 +7,7 @@
  */
 import { fetchText } from './util.js';
 import { parseSwanCsv, swanNow, swanUrl } from './feeds/swan.js';
-import { parseGridWind, parseLatestObservation, parsePoint } from './feeds/nws.js';
+import { parseGridWind, parseLatestObservation, parseObservationList, parsePoint } from './feeds/nws.js';
 import { STREAM_GAUGES, flowUrl, parseFlow, runoffLevel } from './feeds/usgs.js';
 import { SPOTS } from './spots.js';
 import { buildConditions } from './conditions.js';
@@ -32,9 +32,21 @@ export async function runFeedCheck(now = new Date()) {
       const fc = parseSwanCsv(raw, olo.lat, olo.lon);
       return fc && { cell: [fc.lat, fc.lon, fc.distanceKm], hours: fc.hours.length, first: fc.hours[0], now: swanNow(fc, now), last: fc.hours.at(-1) };
     }),
-    ...['PHOG', 'PHJH'].map((id) =>
-      step(`nws obs ${id}`, `https://api.weather.gov/stations/${id}/observations/latest`, (raw) => parseLatestObservation(raw), geo),
-    ),
+    ...['PHOG', 'PHJH'].flatMap((id) => [
+      step(`nws obs ${id}`, `https://api.weather.gov/stations/${id}/observations?limit=12`, (raw) => parseObservationList(raw), geo),
+      // Diagnostic only: what /latest says about wind.
+      step(`nws latest ${id} (info)`, `https://api.weather.gov/stations/${id}/observations/latest`, (raw) => {
+        const p = JSON.parse(raw).properties ?? {};
+        return { parsed: parseLatestObservation(raw), timestamp: p.timestamp, windSpeed: p.windSpeed, windGust: p.windGust, windDirection: p.windDirection };
+      }, geo),
+    ]),
+    step('nws stations near Maui (info)', 'https://api.weather.gov/stations?state=HI&limit=500', (raw) =>
+      (JSON.parse(raw).features ?? [])
+        .map((f: { properties: { stationIdentifier: string; name: string }; geometry: { coordinates: [number, number] } }) => ({
+          id: f.properties.stationIdentifier, name: f.properties.name, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
+        }))
+        .filter((s: { lat: number; lon: number }) => s.lat > 20.5 && s.lat < 21.1 && s.lon > -156.75 && s.lon < -155.95),
+    geo),
     step('nws point olowalu', `https://api.weather.gov/points/${olo.lat.toFixed(4)},${olo.lon.toFixed(4)}`, (raw) => parsePoint(raw), geo),
     ...Object.keys(STREAM_GAUGES).map((id) =>
       step(`usgs ${id}`, flowUrl(id, now), (raw) => {

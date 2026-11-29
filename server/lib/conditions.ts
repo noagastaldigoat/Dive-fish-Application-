@@ -7,7 +7,7 @@ import { cachedFeed } from './cache.js';
 import { fetchSwan, swanNow, type SwanForecast } from './feeds/swan.js';
 import { fetchStationWind, fetchWindForecast, type WindForecast, type WindObservation } from './feeds/nws.js';
 import { fetchStreamFlow, runoffLevel, type StreamFlow } from './feeds/usgs.js';
-import { buildRunoff, buildSwellForecast, buildWind, nearestWindStation, swanAsObservation } from './sections.js';
+import { buildRunoff, buildSwellForecast, buildWind, swanAsObservation, windStationsByDistance } from './sections.js';
 import { M_TO_FT, ageHours, degToCompass } from './util.js';
 
 export const DISCLAIMER =
@@ -80,7 +80,7 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
     feeds.tides(now),
     feeds.waterLevel(now),
     feeds.swan(spot, now),
-    feeds.stationWind(nearestWindStation(spot).id, now),
+    pickWindStation(spot, now, feeds),
     feeds.windForecast(spot, now),
     spot.streamGaugeId ? feeds.streamFlow(spot.streamGaugeId, now) : Promise.resolve(null),
   ]);
@@ -104,7 +104,7 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
   else if (!swell.forecast) warnings.push('The swell forecast model has not updated recently.');
 
   // ---- Wind and runoff ---------------------------------------------------
-  const wind = buildWind(spot, station, windFc, now);
+  const wind = buildWind(spot, station.feed, windFc, now, station.id);
   warnings.push(...wind.warnings);
   const runoff = buildRunoff(spot, stream, now);
   // null = we looked but have nothing usable. A reading up to a day old still
@@ -198,6 +198,18 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
     warnings,
     disclaimer: DISCLAIMER,
   };
+}
+
+/** Nearest wind station that is reporting; otherwise the nearest one (shown as down). */
+async function pickWindStation(spot: Spot, now: Date, feeds: Feeds) {
+  const order = windStationsByDistance(spot);
+  let first: { id: string; feed: FeedResult<WindObservation> } | null = null;
+  for (const { id } of order) {
+    const feed = await feeds.stationWind(id, now);
+    if (feed.data) return { id, feed };
+    first ??= { id, feed };
+  }
+  return first!;
 }
 
 /**

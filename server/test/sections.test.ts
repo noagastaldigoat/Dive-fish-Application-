@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseSwanCsv, swanNow, swanUrl } from '../lib/feeds/swan.js';
-import { durationHours, parseGridWind, parseLatestObservation, toMph } from '../lib/feeds/nws.js';
+import { durationHours, parseGridWind, parseLatestObservation, parseObservationList, toMph } from '../lib/feeds/nws.js';
 import { flowUrl, parseFlow, runoffLevel } from '../lib/feeds/usgs.js';
 import { buildRunoff, buildSwellForecast, buildWind, nearestWindStation, windText } from '../lib/sections.js';
 import { buildConditions, type Feeds } from '../lib/conditions.js';
@@ -37,6 +37,13 @@ describe('PacIOOS SWAN parsing', () => {
     expect(parseSwanCsv(csv, 20.8, -156.6)).toBeNull();
   });
 
+  it('skips harbor cells that never see waves', () => {
+    const csv =
+      'time,depth,latitude,longitude,shgt,mper,pper,pdir,mdir\nUTC,m,deg,deg,m,s,s,deg,deg\n' +
+      '2026-11-27T21:00:00Z,0,20.9,203.53,0.0,1,1,0,0\n2026-11-27T21:00:00Z,0,20.91,203.53,1.2,9,12,330,320\n';
+    expect(parseSwanCsv(csv, 20.899, -156.472)!.lat).toBeCloseTo(20.91);
+  });
+
   it('fails loudly if the dataset changes its variables', () => {
     expect(() => parseSwanCsv('time,latitude,longitude,hs\nUTC,a,b,m\nx,1,2,3\n', 20.8, -156.6)).toThrow(/missing column shgt/);
   });
@@ -50,6 +57,17 @@ describe('PacIOOS SWAN parsing', () => {
 });
 
 describe('NWS wind parsing', () => {
+  it('takes the newest observation that has wind from the recent list', () => {
+    const list = JSON.stringify({
+      features: [
+        { properties: { timestamp: '2026-11-29T21:10:00+00:00', windSpeed: { unitCode: 'wmoUnit:km_h-1', value: null } } },
+        { properties: { timestamp: '2026-11-29T20:54:00+00:00', windSpeed: { unitCode: 'wmoUnit:km_h-1', value: 16.092 }, windDirection: { value: 70 }, windGust: { value: null } } },
+        { properties: { timestamp: '2026-11-29T19:54:00+00:00', windSpeed: { unitCode: 'wmoUnit:km_h-1', value: 20 }, windDirection: { value: 60 } } },
+      ],
+    });
+    expect(parseObservationList(list)).toEqual({ observedAt: '2026-11-29T20:54:00.000Z', speedMph: 10, gustMph: null, directionDeg: 70 });
+  });
+
   it('reads the latest station observation in mph', () => {
     expect(parseLatestObservation(fx('nws-obs.sample.json'))).toEqual({
       observedAt: '2026-11-27T21:54:00.000Z', speedMph: 20, gustMph: 29, directionDeg: 50,
@@ -245,6 +263,17 @@ describe('buildConditions with the new feeds', () => {
         expect.stringMatching(/Measured wind .* is not reporting/),
       ]),
     );
+  });
+
+  it('uses the next wind station when the nearest is down, and says which', async () => {
+    const extras = okExtras();
+    const c = await buildConditions(getSpot('honolua')!, now, {
+      ...base('2026-11-27T21:56:00.000Z', extras),
+      stationWind: async (id, t) =>
+        id === 'PHJH' ? { status: 'unavailable', data: null, source: { name: 'NWS PHJH', url: '' }, fetchedAt: '' } : extras.stationWind(id, t),
+    });
+    expect(c.wind.measured!.source.name).toBe('NWS PHOG');
+    expect(c.wind.measured!.note).toMatch(/Kahului Airport, \d+ km/);
   });
 
   it('lets a few-hours-old stream reading count, but not a days-old one', async () => {

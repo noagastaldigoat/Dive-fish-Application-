@@ -88,14 +88,16 @@ export function buildSwellForecast(feed: FeedResult<SwanForecast>, now: Date): {
 
 // ---- Wind ----------------------------------------------------------------
 
+/** NWS wind stations ordered nearest first. */
+export function windStationsByDistance(spot: Spot): { id: string; km: number }[] {
+  return Object.entries(WIND_STATIONS)
+    .map(([id, s]) => ({ id, km: Math.round(distanceKm(spot.lat, spot.lon, s.lat, s.lon)) }))
+    .sort((a, b) => a.km - b.km);
+}
+
 /** Nearest NWS wind station to a spot. */
 export function nearestWindStation(spot: Spot): { id: string; km: number } {
-  let best = { id: 'PHOG', km: Infinity };
-  for (const [id, s] of Object.entries(WIND_STATIONS)) {
-    const km = distanceKm(spot.lat, spot.lon, s.lat, s.lon);
-    if (km < best.km) best = { id, km };
-  }
-  return { id: best.id, km: Math.round(best.km) };
+  return windStationsByDistance(spot)[0];
 }
 
 export function windText(speed: number | null, gust: number | null, dir: number | null): string {
@@ -112,9 +114,12 @@ export function buildWind(
   station: FeedResult<WindObservation>,
   forecast: FeedResult<WindForecast>,
   now: Date,
+  /** The station `station` came from; defaults to the nearest. */
+  stationId?: string,
 ): { section: WindSection; warnings: string[] } {
   const warnings: string[] = [];
-  const { id, km } = nearestWindStation(spot);
+  const all = windStationsByDistance(spot);
+  const { id, km } = all.find((s) => s.id === stationId) ?? all[0];
 
   const obs = station.data;
   const obsAge = obs ? ageHours(obs.observedAt, now) : null;

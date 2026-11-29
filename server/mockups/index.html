@@ -4,41 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Fish/Dive Maui mockups</title>
+<title>Maui Fish &amp; Dive mockups</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#F4F7F8;color:#0E1E2A;font-family:Inter,system-ui,sans-serif}
-main{max-width:1200px;margin:0 auto;padding:32px 16px 48px}
-h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:32px;margin:0 0 8px}
-p{margin:0 0 8px;line-height:1.5;color:#33414A;max-width:640px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:24px}
-a.card{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:16px;background:#FFFFFF;border:1px solid #DCE4E8;text-decoration:none;color:#0E1E2A}
-a.card:hover{border-color:#0A6E7C}
-.n{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0A6E7C}
-.t{font-family:'Space Grotesk',Inter,sans-serif;font-size:19px;font-weight:700}
-.d{font-size:14px;color:#4A5B66;line-height:1.4}
-.start{display:inline-block;margin-top:16px;padding:14px 20px;border-radius:12px;background:#0A6E7C;color:#FFFFFF;font-weight:600;text-decoration:none}
-.note{margin-top:28px;font-size:13px;color:#4A5B66}
+html,body{margin:0;height:100%}
+body{background:#EDEDEB;font-family:Inter,system-ui,sans-serif;color:#1F1E1C;overflow:hidden}
+#view{position:fixed;inset:0;overflow:auto;cursor:grab}
+#view.drag{cursor:grabbing}
+#sizer{position:relative}
+#board{position:absolute;left:0;top:0;width:3970px;height:3000px;transform-origin:0 0}
+.title{position:absolute;left:600px;top:70px;font-size:72px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.sticky{position:absolute;width:460px;padding:24px 26px;font-size:24px;line-height:1.35;white-space:pre-line;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.06)}
+.blue{background:#CFE3FA}
+.orange{background:#FDDCB8}
+.frame{position:absolute;top:400px;width:390px}
+.name{position:absolute;bottom:100%;left:0;margin-bottom:10px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500;color:#5F5D58;white-space:nowrap}
+.name a{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:13px;background:#2F6FEB;color:#FFFFFF;text-decoration:none}
+.frame iframe{display:block;width:390px;border:0;border-radius:28px;background:#F4F7F8;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.08)}
+#zoom{position:fixed;right:16px;bottom:16px;display:flex;gap:4px;background:#FFFFFF;border-radius:12px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:2}
+#zoom button{font:600 13px Inter,system-ui,sans-serif;border:0;background:transparent;color:#1F1E1C;min-width:44px;height:40px;border-radius:9px;cursor:pointer;padding:0 10px}
+#zoom button:hover{background:#F0EFEC}
+#pct{min-width:56px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#5F5D58}
 </style>
 </head>
 <body>
-<main>
-<h1>Fish / Dive · Maui v1 mockups</h1>
-<p>Clickable mobile mockups for the Maui diving and fishing conditions app. Best viewed on a phone, or in a narrow browser window.</p>
-<p>All numbers, times and station names are sample data for layout only.</p>
-<a class="start" href="home.html">Start the walkthrough</a>
-<div class="grid">
-<a class="card" href="home.html"><span class="n">1</span><span class="t">Home &amp; spot picker</span><span class="d">Dive/Fish switch, alert banner, saved spots.</span></a>
-<a class="card" href="dive-olowalu.html"><span class="n">2</span><span class="t">Dive spot: Olowalu</span><span class="d">Clarity estimate first, then runoff, swell, wind, tide, sun and moon.</span></a>
-<a class="card" href="clarity.html"><span class="n">3</span><span class="t">How clarity is estimated</span><span class="d">Inputs, scale, confidence, and what it can't see.</span></a>
-<a class="card" href="history.html"><span class="n">4</span><span class="t">Last 7 days</span><span class="d">Clarity, swell, wind and rain by day.</span></a>
-<a class="card" href="dive-makena-stale.html"><span class="n">5</span><span class="t">Stale data state</span><span class="d">What the app shows when a buoy stops reporting.</span></a>
-<a class="card" href="fish-kanaha.html"><span class="n">6</span><span class="t">Fish spot: Kanahā</span><span class="d">Tide first, surf danger flag, first and last light, wind, runoff.</span></a>
-<a class="card" href="about.html"><span class="n">7</span><span class="t">Sources &amp; safety</span><span class="d">Label legend, data sources, missing-data rules, disclaimer.</span></a>
+<div id="view">
+<div id="sizer">
+<div id="board">
+<div class="title">Maui Fish &amp; Dive · v1 mobile mockups</div>
+
+<div class="sticky blue" style="left:40px;top:446px">How to review
+
+Press Play on “1 · Home” and tap through: spot cards, Dive / Fish switch, “How we estimate”, “Last 7 days”, and the Sources link.
+
+All numbers, times and station names are SAMPLE data for layout only. Real values and exact stations get confirmed in the data/API phase.
+
+Every reading carries a label:
+● Measured (buoy, gauge, station)
+○ Forecast (model or NWS)
+┅ Estimate (our calculation, e.g. clarity)
+plus its source and time.
+
+Currents and water temp are left out on purpose (Future list).</div>
+
+<div class="sticky orange" style="left:40px;top:1120px">Sample story used across screens
+
+Heavy rain on West Maui Wednesday (1.6 in). Stream peaked overnight, water went murky, and is clearing now. So Olowalu shows clarity “Fair, improving” on Friday.
+
+Screen 5 shows what happens when a buoy stops reporting: the app says so plainly, falls back to the forecast model, and lowers the clarity confidence.</div>
+
+<div class="frame" style="left:600px"><div class="name"><a href="home.html" aria-label="Play 1 · Home &amp; spot picker" title="Play">▶</a>1 · Home &amp; spot picker</div><iframe src="home.html" title="1 · Home &amp; spot picker" style="height:1240px" scrolling="no"></iframe></div>
+<div class="frame" style="left:1070px"><div class="name"><a href="dive-olowalu.html" aria-label="Play 2 · Dive spot: Olowalu" title="Play">▶</a>2 · Dive spot: Olowalu</div><iframe src="dive-olowalu.html" title="2 · Dive spot: Olowalu" style="height:2420px" scrolling="no"></iframe></div>
+<div class="frame" style="left:1540px"><div class="name"><a href="clarity.html" aria-label="Play 3 · How the clarity estimate works" title="Play">▶</a>3 · How the clarity estimate works</div><iframe src="clarity.html" title="3 · How the clarity estimate works" style="height:1560px" scrolling="no"></iframe></div>
+<div class="frame" style="left:2010px"><div class="name"><a href="history.html" aria-label="Play 4 · Last 7 days" title="Play">▶</a>4 · Last 7 days</div><iframe src="history.html" title="4 · Last 7 days" style="height:1380px" scrolling="no"></iframe></div>
+<div class="frame" style="left:2480px"><div class="name"><a href="dive-makena-stale.html" aria-label="Play 5 · Stale data / outage state" title="Play">▶</a>5 · Stale data / outage state</div><iframe src="dive-makena-stale.html" title="5 · Stale data / outage state" style="height:1620px" scrolling="no"></iframe></div>
+<div class="frame" style="left:2950px"><div class="name"><a href="fish-kanaha.html" aria-label="Play 6 · Fish spot: Kanaha" title="Play">▶</a>6 · Fish spot: Kanaha</div><iframe src="fish-kanaha.html" title="6 · Fish spot: Kanaha" style="height:2080px" scrolling="no"></iframe></div>
+<div class="frame" style="left:3420px"><div class="name"><a href="about.html" aria-label="Play 7 · Sources, legend &amp; safety" title="Play">▶</a>7 · Sources, legend &amp; safety</div><iframe src="about.html" title="7 · Sources, legend &amp; safety" style="height:1700px" scrolling="no"></iframe></div>
 </div>
-<p class="note">Labels used on every reading: ● Measured, ○ Forecast, dashed Estimate, plus source and time. Planning info only, not a guarantee of safe conditions.</p>
-</main>
+</div>
+</div>
+
+<div id="zoom" role="group" aria-label="Zoom">
+<button type="button" id="out" aria-label="Zoom out">−</button>
+<span id="pct">100%</span>
+<button type="button" id="in" aria-label="Zoom in">+</button>
+<button type="button" id="fit">Fit</button>
+</div>
+
+<script>
+(function(){
+  var W=3970,H=3000,view=document.getElementById('view'),sizer=document.getElementById('sizer'),
+      board=document.getElementById('board'),pct=document.getElementById('pct'),s=1;
+  function set(n,cx,cy){
+    n=Math.max(.1,Math.min(2,n));
+    cx=cx==null?view.clientWidth/2:cx; cy=cy==null?view.clientHeight/2:cy;
+    var bx=(view.scrollLeft+cx)/s, by=(view.scrollTop+cy)/s;
+    s=n; board.style.transform='scale('+s+')';
+    sizer.style.width=(W*s)+'px'; sizer.style.height=(H*s)+'px';
+    view.scrollLeft=bx*s-cx; view.scrollTop=by*s-cy;
+    pct.textContent=Math.round(s*100)+'%';
+  }
+  function fit(){
+    var n=Math.min(view.clientWidth/W, view.clientHeight/1700);
+    set(n); view.scrollLeft=0; view.scrollTop=0;
+  }
+  document.getElementById('in').onclick=function(){set(s*1.25)};
+  document.getElementById('out').onclick=function(){set(s/1.25)};
+  document.getElementById('fit').onclick=fit;
+  view.addEventListener('wheel',function(e){
+    if(e.ctrlKey||e.metaKey){e.preventDefault();var r=view.getBoundingClientRect();set(s*Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);}
+  },{passive:false});
+  var d=null;
+  view.addEventListener('pointerdown',function(e){
+    if(e.pointerType!=='mouse'||e.target.closest('a,button'))return;
+    d={x:e.clientX,y:e.clientY,l:view.scrollLeft,t:view.scrollTop};view.classList.add('drag');
+  });
+  window.addEventListener('pointermove',function(e){if(d){view.scrollLeft=d.l-(e.clientX-d.x);view.scrollTop=d.t-(e.clientY-d.y);}});
+  window.addEventListener('pointerup',function(){d=null;view.classList.remove('drag');});
+  fit();
+})();
+</script>
 </body>
 </html>

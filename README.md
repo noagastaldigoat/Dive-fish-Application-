@@ -31,9 +31,13 @@ Fishing and diving conditions for Maui spots, in one place: water clarity (estim
 | Tide highs/lows | NOAA CO-OPS Kahului Harbor 1615680 | Forecast |
 | Water level now | NOAA CO-OPS Kahului Harbor 1615680 | Measured, every 6 min |
 | Sunrise, sunset, moon | Calculated on the server (suncalc) | Calculated |
-| Water clarity | This app's rule-of-thumb from swell vs. each spot's exposure | Estimate, Low confidence |
+| Swell forecast at each spot | PacIOOS SWAN Maui wave model (500 m grid, hourly, ~5 days). Also feeds the clarity estimate when the spot's own buoy is down, since it knows each bay's sheltering and an Oahu buoy doesn't. | Forecast |
+| Wind now (speed, gusts, direction) | NWS airport stations PHOG Kahului and PHJH Kapalua (nearest one, distance shown) | Measured, hourly |
+| Wind forecast, next 48 h, with gusts | NWS Honolulu forecast grid (api.weather.gov) for the spot | Forecast |
+| Stream runoff | USGS Water Data API (new OGC API): Honokōhau 16620000, ʻĪao 16604500. Recent 48 h peak vs. the week's low flow → Normal / Above normal / High. | Measured flow, rule-of-thumb level |
+| Water clarity | This app's rule-of-thumb from swell vs. each spot's exposure, plus stream runoff where a gauge exists | Estimate, Low confidence |
 
-Not yet: wind (NWS + airport/Mesonet stations), rain and stream runoff (USGS), PacIOOS SWAN swell forecast, NWS alerts, the History screen in the app (the `/api/history` data is ready).
+Not yet: NWS alerts, rainfall, the History screen in the app (the `/api/history` data is ready).
 
 ## Run it on your computer
 
@@ -82,5 +86,7 @@ GitHub Actions runs all of these (with a Postgres 17 container) on every pull re
 
 - Spot coordinates and swell-exposure arcs are first guesses and need local review.
 - South Maui has no buoy; those spots use the Lanai buoy as a proxy.
-- The clarity estimate ignores rain and runoff and is not yet calibrated against Hui O Ka Wai Ola turbidity samples, so its confidence is always Low.
+- The clarity estimate is not yet calibrated against Hui O Ka Wai Ola turbidity samples, so its confidence is always Low. Runoff thresholds (3× and 10× the week's low flow) are first guesses.
+- Only two NWS wind stations on Maui, both at airports; wind on the water at Māʻalaea, Kīhei and Olowalu can differ a lot.
+- Olowalu and Honolua streams aren't gauged; they borrow Honokōhau as a rain signal. South Maui has no stream gauges.
 - Kahului is Maui's only tide station; tide times elsewhere can differ by up to an hour.

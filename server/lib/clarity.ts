@@ -2,18 +2,32 @@
  * Water clarity ESTIMATE, version 0.
  *
  * Nobody measures visibility at Maui dive spots, so this is a rule of thumb
- * built from swell reaching the spot. It is always shown with an "Estimate"
- * label and a confidence level. Version 0 knows nothing yet about rain or
- * stream runoff (next milestone) and has not been calibrated against the
- * Hui O Ka Wai Ola turbidity samples, so confidence is capped at Low.
+ * built from swell reaching the spot and, where a stream gauge exists, from
+ * recent stream runoff. It is always shown with an "Estimate" label and a
+ * confidence level. It has not been calibrated against the Hui O Ka Wai Ola
+ * turbidity samples yet, so confidence is capped at Low.
+ *
+ * The swell input is a buoy observation or the SWAN model value at the spot,
+ * passed in the same shape (see swanAsObservation in conditions.ts).
  */
 import type { ClarityEstimate, Spot } from './types.js';
 import type { BuoyObservation } from './feeds/ndbc.js';
+import type { RunoffLevel } from './feeds/usgs.js';
 import { M_TO_FT, inArc } from './util.js';
+
+export interface ClarityExtras {
+  /**
+   * Stream runoff near the spot. undefined = runoff not considered at all
+   * (older callers); null = considered but no gauge data for this spot.
+   */
+  runoff?: RunoffLevel | null;
+  /** Says where the swell numbers came from when it isn't a fresh local buoy. */
+  swellNote?: string;
+}
 
 const RATINGS: ClarityEstimate['rating'][] = ['Murky', 'Poor', 'Fair', 'Good', 'Excellent'];
 
-export function estimateClarity(spot: Spot, obs: BuoyObservation, buoyStale: boolean): ClarityEstimate {
+export function estimateClarity(spot: Spot, obs: BuoyObservation, buoyStale: boolean, extras: ClarityExtras = {}): ClarityEstimate {
   let score = 5;
   const reasons: string[] = [];
   const { from, to } = spot.exposure;
@@ -51,8 +65,22 @@ export function estimateClarity(spot: Spot, obs: BuoyObservation, buoyStale: boo
     reasons.push('Choppy wind waves reaching this spot');
   }
 
+  if (extras.runoff === 'high') {
+    score -= 2;
+    reasons.push('Streams nearby are running high after rain: expect brown water near stream mouths');
+  } else if (extras.runoff === 'elevated') {
+    score -= 1;
+    reasons.push('Streams nearby are running above normal after rain');
+  } else if (extras.runoff === 'normal') {
+    reasons.push('Streams nearby are at normal flow');
+  } else if (extras.runoff === null) {
+    reasons.push('No stream gauge data for this spot, so rain runoff is not included');
+  } else {
+    reasons.push('Rain and stream runoff are not included yet');
+  }
+
   score = Math.max(1, Math.min(5, score));
-  reasons.push('Rain and stream runoff are not included yet');
+  if (extras.swellNote) reasons.push(extras.swellNote);
   if (buoyStale) reasons.push('Buoy data is out of date');
 
   return { rating: RATINGS[score - 1], score, confidence: 'Low', reasons };

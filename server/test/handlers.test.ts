@@ -22,6 +22,17 @@ const fakeFeeds = {
   fetchTidePredictions: async (now = new Date()) => ({ status: 'ok', data: [], source: src, fetchedAt: now.toISOString() }) as unknown as FeedResult<never>,
   fetchWaterLevel: async (now = new Date()) =>
     ({ status: 'ok', data: { observedAt: '2026-11-29T21:54:00.000Z', heightFt: 1.2 }, source: src, fetchedAt: now.toISOString() }) as unknown as FeedResult<never>,
+  fetchStationWind: async (id: string, now = new Date()) =>
+    (id === 'P36'
+      ? { status: 'unavailable', data: null, source: src, fetchedAt: now.toISOString(), error: 'HTTP 404' }
+      : { status: 'ok', data: { observedAt: '2026-11-29T21:50:00.000Z', speedMph: 12, gustMph: 18, directionDeg: 70 }, source: src, fetchedAt: now.toISOString() }) as unknown as FeedResult<never>,
+  fetchStreamFlow: async (_id: string, now = new Date()) =>
+    ({
+      status: 'ok',
+      data: { latest: { time: '2026-11-29T21:45:00.000Z', cfs: 30 }, recentPeak: { time: '2026-11-29T21:45:00.000Z', cfs: 30 }, weekLow: 20 },
+      source: src,
+      fetchedAt: now.toISOString(),
+    }) as unknown as FeedResult<never>,
 };
 const req = (path: string, auth?: string) =>
   new Request(`http://x${path}`, { headers: auth ? { authorization: auth } : {} });
@@ -53,8 +64,11 @@ describe('/api/ingest', () => {
     expect(body.feeds['buoy:51213']).toBe('unavailable');
     expect(body.feeds['tides:kahului']).toBe('ok');
     expect(store.feeds.get('buoy:51213')).toMatchObject({ last_status: 'unavailable', last_error: 'HTTP 404' });
-    // 4 working buoys + water level; tides predictions are not history.
-    expect(store.rows.size).toBe(5);
+    expect(body.feeds['wind:PHOG']).toBe('ok');
+    expect(body.feeds['wind:P36']).toBe('unavailable');
+    expect(body.feeds['stream:16620000']).toBe('ok');
+    // 4 working buoys + water level + 5 working wind stations + 3 streams; tide predictions are not history.
+    expect(store.rows.size).toBe(13);
   });
 
   it('fails closed if token verification errors', async () => {

@@ -60,6 +60,13 @@ export interface Spot {
   exposure: { from: number; to: number };
   /** Short local-knowledge notes shown on the spot page. */
   notes?: string;
+  /**
+   * USGS stream gauge whose flow best signals runoff at this spot. Omitted
+   * where no stream drains near the spot or none is gauged.
+   */
+  streamGaugeId?: string;
+  /** True when that gauge is on a different stream (a rough rain proxy). */
+  streamGaugeIsProxy?: boolean;
 }
 
 export interface TideEvent {
@@ -76,6 +83,33 @@ export interface ClarityEstimate {
   reasons: string[];
 }
 
+/** One hour of forecast (swell model or wind), for the hourly strip. */
+export interface ForecastHour {
+  time: string; // ISO UTC
+  /** Swell: height in ft. Wind: sustained speed in mph. */
+  value: number | null;
+  /** Wind only: gust in mph. */
+  gust?: number | null;
+  periodS?: number | null;
+  directionDeg: number | null;
+  display: string;
+}
+
+export interface WindSection {
+  /** Measured at the nearest NWS airport station. */
+  measured: Reading | null;
+  /** NWS forecast for this hour at the spot's grid cell. */
+  forecast: Reading | null;
+  /** Next 48 h of the NWS forecast. */
+  hours: ForecastHour[];
+}
+
+export interface RunoffSection {
+  reading: Reading<'normal' | 'elevated' | 'high'> | null;
+  /** Why there is no reading, when there isn't one. */
+  note?: string;
+}
+
 export interface SpotConditions {
   spot: Spot;
   generatedAt: string;
@@ -84,7 +118,13 @@ export interface SpotConditions {
     significant: Reading | null;
     primary: Reading | null;
     secondary: Reading | null;
+    /** PacIOOS SWAN model value at this spot for the current hour. */
+    forecast: Reading | null;
+    /** Next 72 h of the SWAN model at this spot. */
+    forecastHours: ForecastHour[];
   };
+  wind: WindSection;
+  runoff: RunoffSection;
   tide: {
     now: Reading | null;
     next: TideEvent[];

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { getConditions, getSpots, API_URL } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import type { Activity, Spot, SpotConditions } from '../lib/types';
 import { dayTimeHST } from '../lib/format';
 import { CLARITY_RANGE, facing, nextTideShort, region, shortSwell, spotStatus } from '../lib/present';
@@ -11,6 +12,7 @@ import {
   Display,
   Disclaimer,
   InfoIcon,
+  UserIcon,
   Label,
   ModeSwitch,
   Screen,
@@ -34,6 +36,7 @@ export default function Home() {
   const [offlineSince, setOfflineSince] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const signedIn = !!useAuth().email;
   const [area, setArea] = useState<Region>('All');
 
   useEffect(() => {
@@ -74,11 +77,18 @@ export default function Home() {
         <Text style={s.brand} accessibilityRole="header">
           FISH <Text style={{ color: color.accent }}>/</Text> DIVE <Text style={s.brandSub}>Maui</Text>
         </Text>
-        <Link href="/about" asChild>
-          <Pressable accessibilityRole="link" accessibilityLabel="Sources and safety" style={s.roundBtn}>
-            <InfoIcon color={color.ink} />
-          </Pressable>
-        </Link>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Link href="/account" asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel={signedIn ? 'Your account' : 'Sign in'} style={s.roundBtn}>
+              <UserIcon color={signedIn ? color.accent : color.ink} />
+            </Pressable>
+          </Link>
+          <Link href="/about" asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel="Sources and safety" style={s.roundBtn}>
+              <InfoIcon color={color.ink} />
+            </Pressable>
+          </Link>
+        </View>
       </View>
 
       <ModeSwitch mode={mode} onChange={(m) => router.setParams({ mode: m })} />

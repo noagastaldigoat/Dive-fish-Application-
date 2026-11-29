@@ -76,3 +76,10 @@ export const DirArrow = ({ size = 14, color, deg }: { size?: number; color: stri
     <Path d="M12 4v16M6 10l6-6 6 6" />
   </Svg>
 );
+
+export const UserIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Circle cx={12} cy={8} r={4} />
+    <Path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />
+  </Svg>
+);

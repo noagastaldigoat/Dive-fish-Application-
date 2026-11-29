@@ -4,107 +4,131 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Maui Fish &amp; Dive mockups</title>
+<meta name="theme-color" content="#F4F7F8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Fish / Dive · Maui</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
 <style>
+body{margin:0;background:#F4F7F8}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:#EDEDEB;font-family:Inter,system-ui,sans-serif;color:#1F1E1C;overflow:hidden}
-#view{position:fixed;inset:0;overflow:auto;cursor:grab}
-#view.drag{cursor:grabbing}
-#sizer{position:relative}
-#board{position:absolute;left:0;top:0;width:3970px;height:3000px;transform-origin:0 0}
-.title{position:absolute;left:600px;top:70px;font-size:72px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
-.sticky{position:absolute;width:460px;padding:24px 26px;font-size:24px;line-height:1.35;white-space:pre-line;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.06)}
-.blue{background:#CFE3FA}
-.orange{background:#FDDCB8}
-.frame{position:absolute;top:400px;width:390px}
-.name{position:absolute;bottom:100%;left:0;margin-bottom:10px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500;color:#5F5D58;white-space:nowrap}
-.name a{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:13px;background:#2F6FEB;color:#FFFFFF;text-decoration:none}
-.frame iframe{display:block;width:390px;border:0;border-radius:28px;background:#F4F7F8;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.08)}
-#zoom{position:fixed;right:16px;bottom:16px;display:flex;gap:4px;background:#FFFFFF;border-radius:12px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:2}
-#zoom button{font:600 13px Inter,system-ui,sans-serif;border:0;background:transparent;color:#1F1E1C;min-width:44px;height:40px;border-radius:9px;cursor:pointer;padding:0 10px}
-#zoom button:hover{background:#F0EFEC}
-#pct{min-width:56px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#5F5D58}
+a{color:#0A6E7C}a:hover{color:#075561}
+.h{font-family:'Space Grotesk',Inter,sans-serif}
+.card{background:#FFFFFF;border:1px solid #DCE4E8;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;text-decoration:none;color:#0E1E2A}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4A5B66}
+.src{font-size:12px;color:#4A5B66;line-height:1.4}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.est{border:1.5px dashed #6B4FA0;color:#5A3F8C;background:#F6F2FB}
+.warn{background:#FFF1E6;color:#9A3412}
+.ok{background:#E3F1F3;color:#075561}
 </style>
 </head>
 <body>
-<div id="view">
-<div id="sizer">
-<div id="board">
-<div class="title">Maui Fish &amp; Dive · v1 mobile mockups</div>
+<div style="width: 100%; max-width: 390px; margin: 0 auto; min-height: 100vh; background: #F4F7F8; font-family: Inter, system-ui, sans-serif; color: #0E1E2A; display: flex; flex-direction: column; gap: 20px; padding: 24px 16px 32px">
 
-<div class="sticky blue" style="left:40px;top:446px">How to review
-
-Press Play on “1 · Home” and tap through: spot cards, Dive / Fish switch, “How we estimate”, “Last 7 days”, and the Sources link.
-
-All numbers, times and station names are SAMPLE data for layout only. Real values and exact stations get confirmed in the data/API phase.
-
-Every reading carries a label:
-● Measured (buoy, gauge, station)
-○ Forecast (model or NWS)
-┅ Estimate (our calculation, e.g. clarity)
-plus its source and time.
-
-Currents and water temp are left out on purpose (Future list).</div>
-
-<div class="sticky orange" style="left:40px;top:1120px">Sample story used across screens
-
-Heavy rain on West Maui Wednesday (1.6 in). Stream peaked overnight, water went murky, and is clearing now. So Olowalu shows clarity “Fair, improving” on Friday.
-
-Screen 5 shows what happens when a buoy stops reporting: the app says so plainly, falls back to the forecast model, and lowers the clarity confidence.</div>
-
-<div class="frame" style="left:600px"><div class="name"><a href="home.html" aria-label="Play 1 · Home &amp; spot picker" title="Play">▶</a>1 · Home &amp; spot picker</div><iframe src="home.html" title="1 · Home &amp; spot picker" style="height:1240px" scrolling="no"></iframe></div>
-<div class="frame" style="left:1070px"><div class="name"><a href="dive-olowalu.html" aria-label="Play 2 · Dive spot: Olowalu" title="Play">▶</a>2 · Dive spot: Olowalu</div><iframe src="dive-olowalu.html" title="2 · Dive spot: Olowalu" style="height:2420px" scrolling="no"></iframe></div>
-<div class="frame" style="left:1540px"><div class="name"><a href="clarity.html" aria-label="Play 3 · How the clarity estimate works" title="Play">▶</a>3 · How the clarity estimate works</div><iframe src="clarity.html" title="3 · How the clarity estimate works" style="height:1560px" scrolling="no"></iframe></div>
-<div class="frame" style="left:2010px"><div class="name"><a href="history.html" aria-label="Play 4 · Last 7 days" title="Play">▶</a>4 · Last 7 days</div><iframe src="history.html" title="4 · Last 7 days" style="height:1380px" scrolling="no"></iframe></div>
-<div class="frame" style="left:2480px"><div class="name"><a href="dive-makena-stale.html" aria-label="Play 5 · Stale data / outage state" title="Play">▶</a>5 · Stale data / outage state</div><iframe src="dive-makena-stale.html" title="5 · Stale data / outage state" style="height:1620px" scrolling="no"></iframe></div>
-<div class="frame" style="left:2950px"><div class="name"><a href="fish-kanaha.html" aria-label="Play 6 · Fish spot: Kanaha" title="Play">▶</a>6 · Fish spot: Kanaha</div><iframe src="fish-kanaha.html" title="6 · Fish spot: Kanaha" style="height:2080px" scrolling="no"></iframe></div>
-<div class="frame" style="left:3420px"><div class="name"><a href="about.html" aria-label="Play 7 · Sources, legend &amp; safety" title="Play">▶</a>7 · Sources, legend &amp; safety</div><iframe src="about.html" title="7 · Sources, legend &amp; safety" style="height:1700px" scrolling="no"></iframe></div>
-</div>
-</div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div class="h" style="font-size: 22px; font-weight: 700; letter-spacing: .02em">FISH <span style="color: #0A6E7C">/</span> DIVE <span style="font-size: 13px; font-weight: 600; color: #4A5B66; letter-spacing: 0">Maui</span></div>
+<a href="about.html" aria-label="Sources and safety" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 22px; background: #FFFFFF; border: 1px solid #DCE4E8; color: #0E1E2A">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+</a>
 </div>
 
-<div id="zoom" role="group" aria-label="Zoom">
-<button type="button" id="out" aria-label="Zoom out">−</button>
-<span id="pct">100%</span>
-<button type="button" id="in" aria-label="Zoom in">+</button>
-<button type="button" id="fit">Fit</button>
+<nav aria-label="Mode" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #E2E9ED; padding: 4px; border-radius: 14px">
+<a href="index.html" aria-current="page" style="height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 11px; background: #0A6E7C; color: #FFFFFF; font-weight: 600; text-decoration: none">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 15c2 0 2-1.5 4.5-1.5S10 15 12 15s2-1.5 4.5-1.5S19 15 21 15"></path><path d="M3 19c2 0 2-1.5 4.5-1.5S10 19 12 19s2-1.5 4.5-1.5S19 19 21 19"></path><circle cx="12" cy="7" r="3"></circle></svg>
+Dive</a>
+<a href="fish-kanaha.html" style="height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 11px; color: #0E1E2A; font-weight: 600; text-decoration: none">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12c3-4 7-5 10-5 3 0 6 2 8 5-2 3-5 5-8 5-3 0-7-1-10-5z"></path><path d="M3 12l-1 4M3 12L2 8"></path><circle cx="16" cy="11" r=".8"></circle></svg>
+Fish</a>
+</nav>
+
+<a href="about.html" style="display: flex; gap: 12px; align-items: flex-start; background: #FFF1E6; border: 1px solid #F3C9A8; border-radius: 14px; padding: 12px 14px; text-decoration: none; color: #7C2D12">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-weight: 700; font-size: 14px">High Surf Advisory: north &amp; west shores</div>
+<div style="font-size: 13px; line-height: 1.4">Until 6 PM Saturday. Surf 10–14 ft on north-facing shores.</div>
+<div style="font-size: 12px; margin-top: 2px">NWS Honolulu · issued 3:42 AM</div>
+</div>
+</a>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="spot-search" class="lbl">Find a spot</label>
+<div style="display: flex; align-items: center; gap: 8px; height: 48px; background: #FFFFFF; border: 1px solid #C9D4DA; border-radius: 12px; padding: 0 14px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5B66" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<input id="spot-search" type="search" placeholder="Olowalu, Mākena, Honolua…" style="border: 0; outline: 0; flex: 1; font: inherit; font-size: 15px; background: transparent; color: #0E1E2A">
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px">
+<a href="index.html" style="padding: 10px 14px; border-radius: 999px; background: #0E1E2A; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none">All</a>
+<a href="index.html" style="padding: 10px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #C9D4DA; color: #0E1E2A; font-size: 13px; font-weight: 600; text-decoration: none">West</a>
+<a href="index.html" style="padding: 10px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #C9D4DA; color: #0E1E2A; font-size: 13px; font-weight: 600; text-decoration: none">South</a>
+<a href="index.html" style="padding: 10px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #C9D4DA; color: #0E1E2A; font-size: 13px; font-weight: 600; text-decoration: none">North</a>
+<a href="index.html" style="padding: 10px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #C9D4DA; color: #0E1E2A; font-size: 13px; font-weight: 600; text-decoration: none">East</a>
+</div>
 </div>
 
-<script>
-(function(){
-  var W=3970,H=3000,view=document.getElementById('view'),sizer=document.getElementById('sizer'),
-      board=document.getElementById('board'),pct=document.getElementById('pct'),s=1;
-  function set(n,cx,cy){
-    n=Math.max(.1,Math.min(2,n));
-    cx=cx==null?view.clientWidth/2:cx; cy=cy==null?view.clientHeight/2:cy;
-    var bx=(view.scrollLeft+cx)/s, by=(view.scrollTop+cy)/s;
-    s=n; board.style.transform='scale('+s+')';
-    sizer.style.width=(W*s)+'px'; sizer.style.height=(H*s)+'px';
-    view.scrollLeft=bx*s-cx; view.scrollTop=by*s-cy;
-    pct.textContent=Math.round(s*100)+'%';
-  }
-  function fit(){
-    var n=Math.min(view.clientWidth/W, view.clientHeight/1700);
-    set(n); view.scrollLeft=0; view.scrollTop=0;
-  }
-  document.getElementById('in').onclick=function(){set(s*1.25)};
-  document.getElementById('out').onclick=function(){set(s/1.25)};
-  document.getElementById('fit').onclick=fit;
-  view.addEventListener('wheel',function(e){
-    if(e.ctrlKey||e.metaKey){e.preventDefault();var r=view.getBoundingClientRect();set(s*Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);}
-  },{passive:false});
-  var d=null;
-  view.addEventListener('pointerdown',function(e){
-    if(e.pointerType!=='mouse'||e.target.closest('a,button'))return;
-    d={x:e.clientX,y:e.clientY,l:view.scrollLeft,t:view.scrollTop};view.classList.add('drag');
-  });
-  window.addEventListener('pointermove',function(e){if(d){view.scrollLeft=d.l-(e.clientX-d.x);view.scrollTop=d.t-(e.clientY-d.y);}});
-  window.addEventListener('pointerup',function(){d=null;view.classList.remove('drag');});
-  fit();
-})();
-</script>
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<h2 class="h" style="margin: 0; font-size: 18px">My dive spots</h2>
+<span class="src">Fri, Nov 27 · updated 11:20 AM</span>
+</div>
+
+<a href="dive-olowalu.html" class="card">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div>
+<div class="h" style="font-size: 18px; font-weight: 700">Olowalu</div>
+<div class="src">West Maui · south-facing</div>
+</div>
+<span class="chip ok">All data live</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #F6F2FB">
+<span class="chip est">Estimate</span>
+<div style="display: flex; flex-direction: column">
+<span style="font-size: 13px; color: #4A5B66">Clarity</span>
+<span class="h" style="font-size: 17px; font-weight: 700">Fair · 15–30 ft <span style="font-size: 13px; font-weight: 600; color: #075561">↑ improving</span></span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+<div><div class="src">Swell</div><div style="font-weight: 600">2.6 ft SSW</div></div>
+<div><div class="src">Wind</div><div style="font-weight: 600">9 g16 NE</div></div>
+<div><div class="src">Tide</div><div style="font-weight: 600">High 11:48</div></div>
+</div>
+</a>
+
+<a href="dive-makena-stale.html" class="card">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div>
+<div class="h" style="font-size: 18px; font-weight: 700">Mākena Landing</div>
+<div class="src">South Maui · west-facing</div>
+</div>
+<span class="chip warn">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+Buoy 9 h old</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #F6F2FB">
+<span class="chip est">Estimate</span>
+<div style="display: flex; flex-direction: column">
+<span style="font-size: 13px; color: #4A5B66">Clarity · low confidence</span>
+<span class="h" style="font-size: 17px; font-weight: 700">Good · 30–50 ft</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+<div><div class="src">Swell</div><div style="font-weight: 600">2–3 ft S</div></div>
+<div><div class="src">Wind</div><div style="font-weight: 600">6 g11 N</div></div>
+<div><div class="src">Tide</div><div style="font-weight: 600">High 11:48</div></div>
+</div>
+</a>
+
+<a href="dive-olowalu.html" class="card" style="flex-direction: row; align-items: center; justify-content: space-between">
+<div>
+<div class="h" style="font-size: 16px; font-weight: 700">Honolua Bay</div>
+<div class="src">West Maui · north-facing · advisory</div>
+</div>
+<span class="chip est">Clarity: Poor</span>
+</a>
+
+<a href="index.html" style="height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1.5px dashed #9FB2BC; color: #0A6E7C; font-weight: 600; text-decoration: none">+ Add a spot</a>
+
+<p class="src" style="margin: 0; text-align: center">Planning info only, not a safety guarantee. Always check conditions in person. <a href="about.html">Sources &amp; safety</a></p>
+</div>
 </body>
 </html>

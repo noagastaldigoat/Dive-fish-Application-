@@ -1,6 +1,8 @@
 # Maui Dive & Fish
 
-**Live:** https://dive-fish-application-server.vercel.app (web app) · API at `/api/spots` and `/api/conditions?spot=olowalu`
+**Live:** https://dive-fish-application-server.vercel.app (web app) · API at `/api/spots`, `/api/conditions?spot=olowalu` and `/api/history?spot=olowalu`
+
+**Docs:** [Architecture](docs/architecture.md) · [Deploy checklist](docs/deploy-checklist.md)
 
 Fishing and diving conditions for Maui spots, in one place: water clarity (estimate), swell, tides, sun and moon, with wind, runoff and 7-day history coming next.
 
@@ -8,8 +10,9 @@ Fishing and diving conditions for Maui spots, in one place: water clarity (estim
 
 - Every number is labelled **Measured**, **Forecast**, **Estimate** or **Calculated**, with its source and time.
 - Old data is never shown as current: it gets an orange "Old data · N h ago" chip and a banner. Clarity refuses to guess when its inputs are more than 12 h old.
-- If a source goes down, the API serves the last good value (marked as cached) and the phone keeps its own saved copy for no-signal beaches.
+- If a source goes down, the API serves the last good value (marked as cached, kept in Supabase so it survives restarts) and the phone keeps its own saved copy for no-signal beaches.
 - Safety disclaimer on every spot page: planning information, not a guarantee.
+- Signing in (email link, `/account`) is optional; nothing is hidden behind it.
 
 ## What's in here
 
@@ -17,7 +20,8 @@ Fishing and diving conditions for Maui spots, in one place: water clarity (estim
 | --- | --- |
 | `mobile/` | The app. React Native + Expo (Expo Router), TypeScript. Runs on iPhone, Android and web. |
 | `server/` | The conditions API. Fetches and normalises NOAA data. Runs locally with `npm run dev`. On Vercel (Root Directory `server`) it also builds and serves the web version of the app (`npm run build:web`, see `server/vercel.json`). |
-| `supabase/` | Database schema for cached readings and the 7-day history (not wired up yet). |
+| `supabase/` | Database migrations: shared feed cache, 7-day history, and the 15-min ingest schedule (pg_cron). Applied to production by the Supabase GitHub integration on merge to `main`. |
+| `docs/` | Architecture and deploy checklist. |
 
 ## Data sources (all free, public)
 
@@ -29,7 +33,7 @@ Fishing and diving conditions for Maui spots, in one place: water clarity (estim
 | Sunrise, sunset, moon | Calculated on the server (suncalc) | Calculated |
 | Water clarity | This app's rule-of-thumb from swell vs. each spot's exposure | Estimate, Low confidence |
 
-Not yet: wind (NWS + airport/Mesonet stations), rain and stream runoff (USGS), PacIOOS SWAN swell forecast, NWS alerts, 7-day history.
+Not yet: wind (NWS + airport/Mesonet stations), rain and stream runoff (USGS), PacIOOS SWAN swell forecast, NWS alerts, the History screen in the app (the `/api/history` data is ready).
 
 ## Run it on your computer
 
@@ -57,16 +61,20 @@ Try the API directly: `http://localhost:3001/api/spots` and `http://localhost:30
 ```bash
 cd server && npm test && npm run typecheck
 cd mobile && npm run typecheck
+# Migration tests (RLS, grants, retention) need a Postgres:
+DATABASE_URL=postgres://postgres@localhost:5432/postgres npm test   # in server/
+# After a deploy:
+cd server && npm run smoke
 ```
 
-GitHub Actions runs the same on every pull request.
+GitHub Actions runs all of these (with a Postgres 17 container) on every pull request.
 
 ## Accounts needed later (none needed to run locally)
 
 | Service | Why | When |
 | --- | --- | --- |
 | **Vercel** (free Hobby plan to start) | Host the API; scheduled jobs that fetch data every 10-30 min | When we want the app to work away from your computer. Import this repo, set **Root Directory = `server`**. |
-| **Supabase** (free plan) | Store readings so outages and the 7-day history work across restarts | With the history screen. Run `supabase/schema.sql`, then add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel. |
+| **Supabase** (free plan, project *Dive/Fish app Project*) | Shared cache and 7-day history | Set up: see the [deploy checklist](docs/deploy-checklist.md) (GitHub integration for migrations, Vercel integration for env vars). |
 | **Expo / EAS** (free) | Build the iPhone and Android apps, test with real users via TestFlight / internal testing | When it's ready for testers. |
 | **Apple Developer** ($99/yr) and **Google Play** ($25 once) | Publish to the stores | At launch. |
 

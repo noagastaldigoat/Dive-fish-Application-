@@ -69,7 +69,7 @@ Supabase's built-in email sender only delivers to members of the Supabase organi
 | Concern | How it's handled |
 | --- | --- |
 | Database access | RLS is on for every table, with **no** policies, and `anon` / `authenticated` have every privilege revoked. Only the `service_role` (the server's secret key) can read or write. A CI test proves the public roles get "permission denied". |
-| Keys | The **secret** key lives only in Vercel env vars (`SUPABASE_SECRET_KEY`, synced by the Supabase integration): never in `mobile/`, never in an `EXPO_PUBLIC_` variable, never in the repo. The app ships only the **publishable** key, which is public by design and can't read the data tables (no grants, RLS on). |
+| Keys | The **secret** key lives only in Vercel env vars (`SUPABASE_SECRET_KEY`, added by hand in Vercel project settings): never in `mobile/`, never in an `EXPO_PUBLIC_` variable, never in the repo. The app ships only the **publishable** key, which is public by design and can't read the data tables (no grants, RLS on). |
 | Ingest endpoint | Requires `Authorization: Bearer <token>`. The token is 256 random bits generated inside Postgres and stored in Supabase Vault. The API checks it through `verify_ingest_token()`, which only `service_role` can execute. Nothing to copy between dashboards, nothing in chat or git. Fails closed if the check errors. |
 | Bad data | Check constraints on feed keys and statuses; parsers treat NOAA's "MM" as missing and never invent values. |
 | Abuse | Unauthenticated ingest calls cost one database lookup and get a 401. Public endpoints are cached at Vercel's CDN for 2 minutes. |

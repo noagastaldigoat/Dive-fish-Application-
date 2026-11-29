@@ -4,6 +4,10 @@ import { TIDE_STALE_HOURS, fetchTidePredictions, fetchWaterLevel, tideSource, ty
 import { estimateClarity } from './clarity.js';
 import { sunMoon } from './astro.js';
 import { cachedFeed } from './cache.js';
+import { fetchSwan, swanNow, type SwanForecast } from './feeds/swan.js';
+import { fetchStationWind, fetchWindForecast, type WindForecast, type WindObservation } from './feeds/nws.js';
+import { fetchStreamFlow, runoffLevel, type StreamFlow } from './feeds/usgs.js';
+import { buildRunoff, buildSwellForecast, buildWind, nearestWindStation, swanAsObservation } from './sections.js';
 import { M_TO_FT, ageHours, degToCompass } from './util.js';
 
 export const DISCLAIMER =
@@ -13,17 +17,32 @@ export const DISCLAIMER =
 const MIN = 60_000;
 /** Past this, swell data is too old to say anything useful about clarity. */
 export const CLARITY_MAX_INPUT_AGE_HOURS = 12;
+/** Past this, a stream reading no longer feeds the clarity estimate. */
+export const RUNOFF_MAX_INPUT_AGE_HOURS = 24;
 
 export interface Feeds {
   buoy: (id: string, now: Date) => Promise<FeedResult<BuoyObservation>>;
   tides: (now: Date) => Promise<FeedResult<TideEvent[]>>;
   waterLevel: (now: Date) => Promise<FeedResult<WaterLevel>>;
+  /** PacIOOS SWAN model time series at the spot. */
+  swan: (spot: Spot, now: Date) => Promise<FeedResult<SwanForecast>>;
+  /** Latest measured wind at an NWS station. */
+  stationWind: (id: string, now: Date) => Promise<FeedResult<WindObservation>>;
+  /** NWS hourly wind forecast for the spot's grid cell. */
+  windForecast: (spot: Spot, now: Date) => Promise<FeedResult<WindForecast>>;
+  /** Last week of USGS discharge for a stream gauge. */
+  streamFlow: (id: string, now: Date) => Promise<FeedResult<StreamFlow>>;
 }
 
 export const liveFeeds: Feeds = {
   buoy: (id, now) => cachedFeed(`buoy:${id}`, 10 * MIN, () => fetchBuoy(id, now), now.getTime()),
   tides: (now) => cachedFeed('tides:kahului', 60 * MIN, () => fetchTidePredictions(now), now.getTime()),
   waterLevel: (now) => cachedFeed('level:kahului', 5 * MIN, () => fetchWaterLevel(now), now.getTime()),
+  swan: (spot, now) => cachedFeed(`swan:${spot.id}`, 60 * MIN, () => fetchSwan(spot.lat, spot.lon, now), now.getTime()),
+  stationWind: (id, now) => cachedFeed(`wind:${id}`, 10 * MIN, () => fetchStationWind(id, now), now.getTime()),
+  windForecast: (spot, now) =>
+    cachedFeed(`windfc:${spot.id}`, 60 * MIN, () => fetchWindForecast(spot.lat, spot.lon, now), now.getTime()),
+  streamFlow: (id, now) => cachedFeed(`stream:${id}`, 30 * MIN, () => fetchStreamFlow(id, now), now.getTime()),
 };
 
 function waveReading(
@@ -56,7 +75,15 @@ function waveReading(
 }
 
 export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds = liveFeeds): Promise<SpotConditions> {
-  const [picked, tides, level] = await Promise.all([pickBuoy(spot, now, feeds), feeds.tides(now), feeds.waterLevel(now)]);
+  const [picked, tides, level, swan, station, windFc, stream] = await Promise.all([
+    pickBuoy(spot, now, feeds),
+    feeds.tides(now),
+    feeds.waterLevel(now),
+    feeds.swan(spot, now),
+    feeds.stationWind(nearestWindStation(spot).id, now),
+    feeds.windForecast(spot, now),
+    spot.streamGaugeId ? feeds.streamFlow(spot.streamGaugeId, now) : Promise.resolve(null),
+  ]);
   const buoy = picked.feed;
   const warnings: string[] = [...picked.warnings];
 
@@ -71,11 +98,45 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
     significant: obs ? waveReading('Wave height (all)', obs.waveHeightM, obs.dominantPeriodS, obs.meanDirectionDeg, obs, buoyStale, buoy, now) : null,
     primary: obs?.swell ? waveReading('Primary swell', obs.swell.heightM, obs.swell.periodS, obs.swell.directionDeg, obs, buoyStale, buoy, now) : null,
     secondary: obs?.windWave ? waveReading('Wind swell', obs.windWave.heightM, obs.windWave.periodS, obs.windWave.directionDeg, obs, buoyStale, buoy, now) : null,
+    ...buildSwellForecast(swan, now),
   };
+  if (!swan.data) warnings.push('The swell forecast model is unavailable right now.');
+  else if (!swell.forecast) warnings.push('The swell forecast model has not updated recently.');
+
+  // ---- Wind and runoff ---------------------------------------------------
+  const wind = buildWind(spot, station, windFc, now);
+  warnings.push(...wind.warnings);
+  const runoff = buildRunoff(spot, stream, now);
+  // null = we looked but have nothing usable. A reading up to a day old still
+  // counts (a flood plume outlasts it); older than that it says nothing.
+  const streamAge = stream?.data ? ageHours(stream.data.latest.time, now) : null;
+  const runoffLvl =
+    stream?.data && (streamAge ?? Infinity) <= RUNOFF_MAX_INPUT_AGE_HOURS ? runoffLevel(stream.data).level : null;
 
   // ---- Clarity (estimate) ------------------------------------------------
+  // Swell input, best first: the spot's own buoy if fresh; else the SWAN
+  // model at the spot (it knows each bay's sheltering, which a buoy on
+  // another island does not); else whatever buoy data we have.
+  const swanHour = swan.data && swan.status !== 'unavailable' ? swanNow(swan.data, now) : null;
+  const ownBuoyFresh = !!obs && !picked.usedBackup && !buoyStale;
   let clarity: SpotConditions['clarity'] = null;
-  if (obs && (buoyAge ?? Infinity) > CLARITY_MAX_INPUT_AGE_HOURS) {
+  if (!ownBuoyFresh && swanHour) {
+    const est = estimateClarity(spot, swanAsObservation(swanHour), false, {
+      runoff: spot.streamGaugeId ? runoffLvl : null,
+      swellNote: 'Swell taken from the PacIOOS wave model for this spot because the local buoy is unavailable',
+    });
+    clarity = {
+      label: 'Water clarity',
+      value: est,
+      display: est.rating,
+      kind: 'estimate',
+      source: { name: 'Estimated by this app from the PacIOOS wave model', url: swan.source.url },
+      observedAt: swanHour.time,
+      stale: swan.status !== 'ok',
+      ageHours: null,
+      note: 'Rule-of-thumb estimate, not a measurement.',
+    };
+  } else if (obs && (buoyAge ?? Infinity) > CLARITY_MAX_INPUT_AGE_HOURS) {
     clarity = {
       label: 'Water clarity',
       value: null,
@@ -88,7 +149,7 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
       note: `No estimate: the buoy data it needs is ${formatAge(buoyAge)} old.`,
     };
   } else if (obs) {
-    const est = estimateClarity(spot, obs, buoyStale);
+    const est = estimateClarity(spot, obs, buoyStale, { runoff: spot.streamGaugeId ? runoffLvl : null });
     clarity = {
       label: 'Water clarity',
       value: est,
@@ -128,6 +189,8 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
     clarity,
     swell,
     tide: { now: tideNow, next, source: tideSource(), status: tides.status },
+    wind: wind.section,
+    runoff,
     sunMoon: {
       ...sunMoon(spot.lat, spot.lon, now),
       source: { name: 'Calculated (astronomical)', url: 'https://github.com/mourner/suncalc' },
@@ -145,14 +208,15 @@ async function pickBuoy(spot: Spot, now: Date, feeds: Feeds) {
   const isFresh = (f: FeedResult<BuoyObservation>) =>
     f.status === 'ok' && !!f.data && (ageHours(f.data.observedAt, now) ?? Infinity) <= BUOY_STALE_HOURS;
   const main = await feeds.buoy(spot.buoyId, now);
-  if (isFresh(main) || spot.backupBuoyIds.length === 0) return { feed: main, warnings: [] as string[] };
+  if (isFresh(main) || spot.backupBuoyIds.length === 0) return { feed: main, warnings: [] as string[], usedBackup: false };
 
   const backups = await Promise.all(spot.backupBuoyIds.map((id) => feeds.buoy(id, now)));
   const backup = backups.find(isFresh);
-  if (!backup) return { feed: main, warnings: [] as string[] };
+  if (!backup) return { feed: main, warnings: [] as string[], usedBackup: false };
   const why = main.data ? `last reported ${formatAge(ageHours(main.data.observedAt, now))} ago` : 'is offline';
   return {
     feed: backup,
+    usedBackup: true,
     warnings: [
       `${main.source.name} ${why}. Swell below is from ${backup.source.name} instead, which only roughly matches this spot.`,
     ],

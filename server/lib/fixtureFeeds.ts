@@ -10,6 +10,16 @@ import { fileURLToPath } from 'node:url';
 import type { Feeds } from './conditions.js';
 import { buoySource, parseSpec, parseStandard } from './feeds/ndbc.js';
 import { parseHiLo, parseLatestLevel, tideSource } from './feeds/tides.js';
+import { parseSwanCsv, swanSource } from './feeds/swan.js';
+import { gridSource, parseGridWind, parseLatestObservation, stationSource } from './feeds/nws.js';
+import { gaugeSource, parseFlow } from './feeds/usgs.js';
+import type { Source } from './types.js';
+
+// The SWAN, NWS and USGS samples are hand-built (see test/fixtures/README.md),
+// so their source names say "sample data" to keep the demo honest.
+const sample = (s: Source): Source => ({ ...s, name: `${s.name} (sample data)` });
+// The samples were built around this time; parse them as if it were now.
+const SAMPLE_NOW = new Date('2026-11-27T22:05:00Z');
 
 const dir = fileURLToPath(new URL('../test/fixtures/', import.meta.url));
 const read = (f: string) => readFileSync(dir + f, 'utf8');
@@ -31,5 +41,22 @@ export const fixtureFeeds: Feeds = {
   },
   async waterLevel(now) {
     return { status: 'ok', data: parseLatestLevel(read('water-level.json')), source: tideSource(), fetchedAt: now.toISOString() };
+  },
+  async swan(spot, now) {
+    // One sample grid (Olowalu); reused for every spot in demo mode.
+    const fc = parseSwanCsv(read('swan-olowalu.sample.csv'), 20.809, -156.622);
+    return { status: 'stale', data: fc, source: sample(swanSource()), fetchedAt: now.toISOString() };
+  },
+  async stationWind(id, now) {
+    const obs = parseLatestObservation(read('nws-obs.sample.json'));
+    return { status: 'stale', data: obs, source: sample(stationSource(id)), fetchedAt: now.toISOString() };
+  },
+  async windForecast(spot, now) {
+    const fc = parseGridWind(read('nws-grid.sample.json'));
+    return { status: 'stale', data: fc, source: sample(gridSource(spot.lat, spot.lon)), fetchedAt: now.toISOString() };
+  },
+  async streamFlow(id, now) {
+    const flow = parseFlow(read('usgs-flow.sample.json'), SAMPLE_NOW);
+    return { status: 'stale', data: flow, source: sample(gaugeSource(id)), fetchedAt: now.toISOString() };
   },
 };

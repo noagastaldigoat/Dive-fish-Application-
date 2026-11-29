@@ -8,6 +8,7 @@ import { getSpot } from '../lib/spots.js';
 import { sunMoon } from '../lib/astro.js';
 import { cachedFeed, clearCache } from '../lib/cache.js';
 import { inArc } from '../lib/util.js';
+import { downExtras, okExtras } from './helpers/extraFeeds.js';
 
 const fx = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
 
@@ -69,7 +70,8 @@ describe('clarity estimate', () => {
 describe('buildConditions', () => {
   const now = new Date('2026-11-27T22:05:00Z');
   const obs = { ...parseStandard(fx('51205.txt'))!, ...parseSpec(fx('51205.spec'))! };
-  const feeds = (buoyTime: string, down = false): Feeds => ({
+  const feeds = (buoyTime: string, down = false, extras = okExtras()): Feeds => ({
+    ...extras,
     buoy: async (id) =>
       down
         ? { status: 'unavailable', data: null, source: { name: `NDBC ${id}`, url: '' }, fetchedAt: now.toISOString(), error: 'HTTP 503' }
@@ -93,7 +95,7 @@ describe('buildConditions', () => {
   });
 
   it('flags old buoy data as stale and refuses a clarity rating', async () => {
-    const c = await buildConditions(getSpot('honolua')!, now, feeds('2026-10-13T18:56:00.000Z'));
+    const c = await buildConditions(getSpot('honolua')!, now, feeds('2026-10-13T18:56:00.000Z', false, downExtras));
     expect(c.swell.primary!.stale).toBe(true);
     expect(c.clarity!.value).toBeNull();
     expect(c.clarity!.display).toBe('Unknown');
@@ -101,7 +103,7 @@ describe('buildConditions', () => {
   });
 
   it('keeps working when the buoy is down', async () => {
-    const c = await buildConditions(getSpot('makena')!, now, feeds('', true));
+    const c = await buildConditions(getSpot('makena')!, now, feeds('', true, downExtras));
     expect(c.swell.primary).toBeNull();
     expect(c.clarity).toBeNull();
     expect(c.tide.now!.value).toBe(1.119);
@@ -118,6 +120,7 @@ describe('backup buoys', () => {
   const now = new Date('2026-11-28T06:30:00Z');
   const obs = { ...parseStandard(fx('51205.txt'))!, ...parseSpec(fx('51205.spec'))! };
   const base: Omit<Feeds, 'buoy'> = {
+    ...downExtras,
     tides: async () => ({ status: 'ok', data: [], source: { name: 't', url: '' }, fetchedAt: '' }),
     waterLevel: async () => ({ status: 'unavailable', data: null, source: { name: 'w', url: '' }, fetchedAt: '' }),
   };

@@ -1,0 +1,44 @@
+{
+ "properties": {
+  "updateTime": "2026-11-27T18:12:03+00:00",
+  "windSpeed": {
+   "uom": "wmoUnit:km_h-1",
+   "values": [
+    {
+     "validTime": "2026-11-27T21:00:00+00:00/PT1H",
+     "value": 24.1
+    },
+    {
+     "validTime": "2026-11-27T22:00:00+00:00/PT2H",
+     "value": 27.8
+    },
+    {
+     "validTime": "2026-11-28T00:00:00+00:00/PT3H",
+     "value": 18.5
+    }
+   ]
+  },
+  "windGust": {
+   "uom": "wmoUnit:km_h-1",
+   "values": [
+    {
+     "validTime": "2026-11-27T21:00:00+00:00/PT3H",
+     "value": 38.9
+    },
+    {
+     "validTime": "2026-11-28T00:00:00+00:00/PT3H",
+     "value": 29.6
+    }
+   ]
+  },
+  "windDirection": {
+   "uom": "wmoUnit:degree_(angle)",
+   "values": [
+    {
+     "validTime": "2026-11-27T21:00:00+00:00/PT6H",
+     "value": 60
+    }
+   ]
+  }
+ }
+}

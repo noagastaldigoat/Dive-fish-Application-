@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sources, legend and safety · Fish/Dive mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#DDE5EA}
+*{box-sizing:border-box}
+a{color:#0A6E7C}a:hover{color:#075561}
+.h{font-family:'Space Grotesk',Inter,sans-serif}
+.card{background:#FFFFFF;border:1px solid #DCE4E8;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4A5B66}
+.src{font-size:12px;color:#4A5B66;line-height:1.4}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.meas{background:#E3F1F3;color:#075561}
+.fcst{background:#EBEEF7;color:#33406E}
+.est{border:1.5px dashed #6B4FA0;color:#5A3F8C;background:#F6F2FB}
+.warn{background:#FFF1E6;color:#9A3412}
+.s{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid #E6ECEF}
+.s b{font-size:14px}
+.s span{font-size:13px;color:#33414A;line-height:1.4}
+</style>
+</head>
+<body>
+<div style="max-width:390px;margin:0 auto;padding:8px 16px;font:600 12px Inter,system-ui,sans-serif;background:#0E1E2A;color:#FFFFFF;display:flex;justify-content:space-between;gap:8px"><span>Mockup · sample data</span><a href="index.html" style="color:#9FE3EC">All screens</a></div>
+<div style="width: 100%; max-width: 390px; margin: 0 auto; min-height: 100vh; background: #F4F7F8; font-family: Inter, system-ui, sans-serif; color: #0E1E2A; display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 32px">
+
+<a href="home.html" style="height: 44px; display: flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: none; align-self: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Spots</a>
+
+<h1 class="h" style="margin: 0; font-size: 28px">Sources &amp; safety</h1>
+
+<section class="card" aria-labelledby="safe-h" style="background: #0E1E2A; border-color: #0E1E2A; color: #FFFFFF">
+<h2 id="safe-h" class="lbl" style="margin: 0; color: #C9D8E0">Read this first</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">This app is for planning. It pulls public data that can be late, wrong, or miss what's happening at your exact spot. It is not a guarantee that conditions are safe.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">Look at the water before you go in, dive with a buddy, and follow lifeguard and NWS warnings. If in doubt, don't go out.</p>
+</section>
+
+<section class="card" aria-labelledby="leg-h">
+<h2 id="leg-h" class="lbl" style="margin: 0">How to read the labels</h2>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span class="chip meas" style="flex: none; width: 96px">● Measured</span><span style="font-size: 14px; line-height: 1.4">Read by an instrument: buoy, wind station, stream or rain gauge.</span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span class="chip fcst" style="flex: none; width: 96px">○ Forecast</span><span style="font-size: 14px; line-height: 1.4">From a model or NWS forecaster. Tides are predictions too.</span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span class="chip est" style="flex: none; width: 96px">Estimate</span><span style="font-size: 14px; line-height: 1.4">Our own calculation, like water clarity. Always shows a confidence level.</span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span class="chip warn" style="flex: none; width: 96px">9 h old</span><span style="font-size: 14px; line-height: 1.4">A source is late or offline. We say so and show what we used instead.</span></div>
+</section>
+
+<section class="card" aria-labelledby="src-h">
+<h2 id="src-h" class="lbl" style="margin: 0">Where the data comes from</h2>
+<div class="s" style="border-top: 0; padding-top: 0"><b>PacIOOS SWAN Maui</b><span>Swell forecast for each spot, about 500 m detail. Updated daily.</span></div>
+<div class="s"><b>CDIP buoys: Pauwela (187), Lāna'i SW (239)</b><span>Measured swell, every 30 min. No buoy covers East or deep South Maui yet.</span></div>
+<div class="s"><b>NWS Honolulu</b><span>Wind and surf forecasts, High Surf and other advisories.</span></div>
+<div class="s"><b>Wind stations</b><span>Measured wind and gusts from the station nearest each spot.</span></div>
+<div class="s"><b>NOAA tides, Kahului (1615680)</b><span>Tide predictions. The only official station on Maui, so timing can differ along the coast.</span></div>
+<div class="s"><b>USGS stream gauges &amp; NWS rain gauges</b><span>Runoff and rain, the main inputs to the clarity estimate.</span></div>
+<div class="s"><b>Hui O Ka Wai Ola</b><span>Water-quality samples around Maui, used to tune the clarity estimate. Not live.</span></div>
+<div class="s"><b>US Naval Observatory</b><span>Sunrise, sunset and moon.</span></div>
+</section>
+
+<section class="card" aria-labelledby="off-h">
+<h2 id="off-h" class="lbl" style="margin: 0">When data is missing</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5">If a source goes quiet, we show its last reading with its age, switch to the next best source, and lower our confidence. With no signal, the app shows the last saved data and the time it was saved.</p>
+</section>
+
+<section class="card" aria-labelledby="later-h">
+<h2 id="later-h" class="lbl" style="margin: 0">Not in this version</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5">Currents, water temperature, other islands, and visibility reports from divers are planned for later.</p>
+</section>
+</div>
+</body>
+</html>

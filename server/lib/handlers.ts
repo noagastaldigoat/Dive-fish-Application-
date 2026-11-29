@@ -3,8 +3,15 @@
  * dev server (dev-server.ts). Plain Web Request/Response, no framework.
  */
 import { SPOTS, getSpot } from './spots.js';
-import { buildConditions, liveFeeds, type Feeds } from './conditions.js';
+import { DISCLAIMER, buildConditions, feedKey, liveFeeds, type Feeds } from './conditions.js';
 import { fixtureFeeds } from './fixtureFeeds.js';
+import { getStore, type Store } from './store.js';
+import { historyFeeds, summarizeHistory } from './history.js';
+import { cachedFeed } from './cache.js';
+import { BUOYS, fetchBuoy } from './feeds/ndbc.js';
+import { fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
+import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
+import { STREAM_GAUGES, fetchStreamFlow } from './feeds/usgs.js';
 
 const headers = {
   'content-type': 'application/json; charset=utf-8',
@@ -27,4 +34,70 @@ export async function conditionsHandler(req: Request): Promise<Response> {
   if (!spot) return new Response(JSON.stringify({ error: `Unknown spot "${id}"` }), { status: 404, headers });
   const body = await buildConditions(spot, new Date(), feeds());
   return new Response(JSON.stringify(body), { headers });
+}
+
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
+const noStore = { 'cache-control': 'no-store' };
+
+// GET /api/history?spot=olowalu  ->  last 7 Hawaii days for that spot
+export async function historyHandler(req: Request, store: Store | null = getStore()): Promise<Response> {
+  const id = new URL(req.url).searchParams.get('spot') ?? '';
+  const spot = getSpot(id);
+  if (!spot) return json({ error: `Unknown spot "${id}"` }, 404);
+  if (!store) return json({ error: 'History is not available: the database is not configured.' }, 503, noStore);
+  const now = new Date();
+  const since = new Date(now.getTime() - 8 * 86_400_000);
+  try {
+    const rows = await store.readings(historyFeeds(spot), since);
+    return json({
+      spot,
+      generatedAt: now.toISOString(),
+      days: summarizeHistory(spot, rows, now, 7),
+      disclaimer: DISCLAIMER,
+    });
+  } catch (e) {
+    console.error('[history]', (e as Error).message);
+    return json({ error: 'History is temporarily unavailable.' }, 503, noStore);
+  }
+}
+
+/**
+ * GET /api/ingest  (called every 15 min by pg_cron in Supabase)
+ * Fetches every feed and stores it. Requires the Vault token as a Bearer.
+ */
+export async function ingestHandler(
+  req: Request,
+  store: Store | null = getStore(),
+  feeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow },
+): Promise<Response> {
+  if (!store) return json({ error: 'Database not configured' }, 503, noStore);
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const ok = token.length >= 32 && (await store.verifyIngestToken(token).catch(() => false));
+  if (!ok) return json({ error: 'Unauthorized' }, 401, noStore);
+
+  const now = new Date();
+  const t = now.getTime();
+  const observed = (d: { observedAt: string }) => d.observedAt;
+  // TTL 0: always fetch live, but still fall back and persist like normal.
+  const jobs: [string, Promise<{ status: string }>][] = [
+    ...Object.keys(BUOYS).map(
+      (id) => [feedKey.buoy(id), cachedFeed(feedKey.buoy(id), 0, () => feeds.fetchBuoy(id, now), t, { store, observedAt: observed })] as [string, Promise<{ status: string }>],
+    ),
+    [feedKey.tides, cachedFeed(feedKey.tides, 0, () => feeds.fetchTidePredictions(now), t, { store })],
+    [feedKey.level, cachedFeed(feedKey.level, 0, () => feeds.fetchWaterLevel(now), t, { store, observedAt: observed })],
+    ...Object.keys(WIND_STATIONS).map(
+      (id) => [feedKey.wind(id), cachedFeed(feedKey.wind(id), 0, () => feeds.fetchStationWind(id, now), t, { store, observedAt: observed })] as [string, Promise<{ status: string }>],
+    ),
+    ...Object.keys(STREAM_GAUGES).map(
+      (id) =>
+        [
+          feedKey.stream(id),
+          cachedFeed(feedKey.stream(id), 0, () => feeds.fetchStreamFlow(id, now), t, { store, observedAt: (d) => d.latest.time }),
+        ] as [string, Promise<{ status: string }>],
+    ),
+    // SWAN and the NWS forecast are per-spot forecasts, fetched on demand and cached for an hour.
+  ];
+  const results = await Promise.all(jobs.map(async ([k, p]) => [k, (await p).status] as const));
+  return json({ ranAt: now.toISOString(), feeds: Object.fromEntries(results) }, 200, noStore);
 }

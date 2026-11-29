@@ -1,0 +1,113 @@
+# Architecture
+
+**Status:** Proposed (PR for review) · **Date:** 2026-11-29 · **Owner:** Martin
+
+Maui Dive & Fish shows divers and shore fishermen the conditions at a spot in one place. This page explains how the system is built and the one big decision it makes now: where the cache and the 7-day history live.
+
+## The system at a glance
+
+```
+ iPhone / Android / web (Expo app)                      Public data sources
+ ┌──────────────────────────────┐                      ┌──────────────────────┐
+ │ mobile/                      │                      │ NDBC buoys (30 min)  │
+ │ keeps its own saved copy     │                      │ NOAA CO-OPS tides    │
+ │ for no-signal beaches        │                      │ (later: NWS, USGS,   │
+ └──────────────┬───────────────┘                      │  PacIOOS, DOH)       │
+                │ HTTPS, JSON                          └──────────▲───────────┘
+                ▼                                                 │ fetch, 8 s timeout
+ ┌─────────────────────────────────────────────────────────────────┴──────────┐
+ │ Vercel: server/  (dive-fish-application-server.vercel.app)                 │
+ │   /api/spots        spot list                                              │
+ │   /api/conditions   one spot, now      ─┐                                  │
+ │   /api/history      one spot, 7 days    ├─ cache.ts: memory → Supabase →   │
+ │   /api/ingest       refresh all feeds  ─┘           live → last good       │
+ │   web app + /mockups (static)                                              │
+ └──────────────────────────────┬─────────────────────────────────────▲───────┘
+                                │ REST, secret key, 2.5 s timeout      │ every 15 min
+                                ▼                                      │ (Bearer token)
+ ┌─────────────────────────────────────────────────────────────────────┴───────┐
+ │ Supabase Postgres (wcidjntfrwkgcfydgozy, free plan)                          │
+ │   feed_cache   last result per feed (the outage fallback)                    │
+ │   readings     every observation, kept 30 days (the history)                 │
+ │   pg_cron      ingest-feeds */15 · prune-readings daily 3:17 am HST          │
+ │   Vault        ingest_token (random, never leaves the database)              │
+ └──────────────────────────────────────────────────────────────────────────────┘
+```
+
+**The app gets all ocean data from our API.** It never reads Supabase tables or NOAA directly. The one exception is sign-in: the app uses Supabase Auth with the publishable key (see Accounts below). That keeps keys off phones, lets us fix a broken source in one place without an app store release, and means one cache serves every user.
+
+## How a request is answered
+
+`/api/conditions?spot=olowalu` needs three feeds (the spot's buoy, tide predictions, water level). For each feed, `server/lib/cache.ts` tries in order:
+
+1. **Memory** on this server instance, if fetched within the feed's TTL (buoy 10 min, water level 5 min, tides 60 min).
+2. **Supabase `feed_cache`**, if another instance or the ingest job fetched it within the TTL. This is what makes cold starts fast and keeps NOAA traffic low.
+3. **Live fetch** from the source. A success is written to `feed_cache` and, for observations, to `readings`.
+4. If the live fetch fails: the **last good value** from memory, then from `feed_cache`, marked `status: "cached"` with its original time. The app shows it as old data, never as current.
+5. Nothing anywhere: the reading is missing and the spot page says which source is down.
+
+On top of that, buoy fallback (`pickBuoy`) switches to an Oahu buoy when a Maui buoy is offline and says so on screen.
+
+**Supabase is never on the critical path.** Every database call has a 2.5 s timeout and its errors are logged and skipped. If Supabase is down, the API behaves exactly as it did before this change (live data plus in-memory cache). Only `/api/history` returns a 503, which is not cached by the CDN.
+
+## How the history fills up
+
+A pg_cron job in Supabase calls `GET /api/ingest` every 15 minutes. The endpoint fetches every buoy plus the tides and stores them, whether or not anyone opened the app. `readings` has `unique (feed, observed_at)`, so refetching the same buoy report stores nothing new. Expect about 48 rows per buoy per day, roughly 10,000 rows a month across 7 feeds, which is tiny for the free plan's 500 MB.
+
+`/api/history?spot=…` reads 8 days of buoy rows and builds 7 Hawaii calendar days (oldest first). For each day it uses the spot's own buoy if it reported, otherwise the first backup buoy that did, and notes the switch. The day's swell is the biggest daytime (6 am to 6 pm) primary swell; the clarity estimate comes from that same reading and is labelled Estimate, Low confidence. Days with no data say "No buoy readings stored for this day." History starts empty and fills from the first ingest run after deploy.
+
+## Accounts (sign-in)
+
+Signing in is optional; every screen works signed out. The app uses Supabase Auth **email sign-in links**: enter an email, tap the link, and you land back on `/account` signed in (the web app reads the session from the link). It needs no passwords and no OAuth setup, which is why it was picked over Google sign-in for now; Google/Apple can be added later without changing the rest. The session is stored on the device (AsyncStorage) and refreshed while the app is open. Links point at the web app, so when the native apps ship we'll add a deep link or switch to 6-digit codes (that needs an edited email template, which Supabase only allows with custom SMTP).
+
+Accounts don't unlock any data yet. When we add per-user features (saved spots, alerts), each new table gets RLS policies like `user_id = auth.uid()`. The ocean-data tables stay server-only.
+
+Supabase's built-in email sender only delivers to members of the Supabase organization and a few emails per hour. That's fine for Martin; before outside testers sign in, set up custom SMTP (Resend, Postmark, etc.) in Supabase → Authentication → Emails.
+
+## Security
+
+| Concern | How it's handled |
+| --- | --- |
+| Database access | RLS is on for every table, with **no** policies, and `anon` / `authenticated` have every privilege revoked. Only the `service_role` (the server's secret key) can read or write. A CI test proves the public roles get "permission denied". |
+| Keys | The **secret** key lives only in Vercel env vars (`SUPABASE_SECRET_KEY`, added by hand in Vercel project settings): never in `mobile/`, never in an `EXPO_PUBLIC_` variable, never in the repo. The app ships only the **publishable** key, which is public by design and can't read the data tables (no grants, RLS on). |
+| Ingest endpoint | Requires `Authorization: Bearer <token>`. The token is 256 random bits generated inside Postgres and stored in Supabase Vault. The API checks it through `verify_ingest_token()`, which only `service_role` can execute. Nothing to copy between dashboards, nothing in chat or git. Fails closed if the check errors. |
+| Bad data | Check constraints on feed keys and statuses; parsers treat NOAA's "MM" as missing and never invent values. |
+| Abuse | Unauthenticated ingest calls cost one database lookup and get a 401. Public endpoints are cached at Vercel's CDN for 2 minutes. |
+
+## Decision record: where the cache and history live
+
+**ADR-001 · Status: Proposed · Deciders: Martin**
+
+**Context.** Both Maui buoys have been offline for weeks, NOAA has outages, and Vercel functions keep memory only for minutes, so the current in-memory cache forgets everything on a cold start. Divers asked for a 7-day history, which needs readings stored over time even when nobody opens the app. Constraints: free tiers, one non-engineer owner, few moving parts.
+
+| Option | Complexity | Cost | Fit |
+| --- | --- | --- | --- |
+| **A. Supabase Postgres + pg_cron (chosen)** | Low. Two tables, SQL migrations deployed by the existing GitHub integration | Free plan | Durable, shared by all instances, SQL for history, cron every 15 min included |
+| B. Vercel KV/Redis + Vercel Cron | Low | Free tier, but Hobby cron runs **once a day** | Fine for last-good cache, poor for history and useless for a 15-min schedule |
+| C. Keep memory only, history from phone storage | Lowest | Free | Each phone would only know what it saw; no history for new users, nothing survives cold starts |
+
+**Decision.** Option A. Supabase holds the shared cache and the history; Supabase's pg_cron triggers ingest; the Vercel API stays the only thing the app talks to.
+
+**Consequences.**
+- Easier: outage fallback survives restarts; history and future clarity calibration (Hui O Ka Wai Ola samples) can be plain SQL; new feeds only need a key and an `observedAt`.
+- Harder: one more service to watch. Free Supabase projects pause after 7 days with no activity; the 15-minute ingest keeps it active.
+- Revisit: if Supabase free limits or pausing become an issue, or when we add accounts (that's when RLS policies for real users would appear).
+
+## Testing
+
+| Layer | What | Where |
+| --- | --- | --- |
+| Parsers | Real NOAA samples (buoy .txt/.spec, tides) | `server/test/feeds.test.ts` |
+| Rules | Labels, stale data, clarity refusal, buoy fallback | `server/test/feeds.test.ts` |
+| Cache | DB hit on cold start, last good on outage, Supabase down, dedupe | `server/test/cache.test.ts` |
+| Store client | Correct REST calls and key headers | `server/test/store.test.ts` |
+| History | Hawaii days, daytime peak, backup buoys | `server/test/history.test.ts` |
+| Endpoints | Ingest auth (401/503/fail-closed), history 404/503 | `server/test/handlers.test.ts` |
+| Database | Migrations run twice cleanly on real Postgres 17; RLS on; anon denied; dedupe; prune; token check | `server/test/db.test.ts` (CI service container) |
+| Production | `npm run smoke` against the live URL | `server/scripts/smoke.ts` |
+
+All of it runs on every pull request in GitHub Actions. Deploy steps are in [deploy-checklist.md](deploy-checklist.md).
+
+## Not built yet
+
+Wind with gusts (NWS + stations), USGS rain/runoff into the clarity estimate, PacIOOS SWAN swell forecast, NWS alerts, and the History screen in the app (the API is ready for it; the design is the `/mockups/history.html` mockup).

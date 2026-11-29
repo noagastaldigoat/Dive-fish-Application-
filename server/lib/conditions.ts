@@ -34,15 +34,31 @@ export interface Feeds {
   streamFlow: (id: string, now: Date) => Promise<FeedResult<StreamFlow>>;
 }
 
+const observed = (d: { observedAt: string }) => d.observedAt;
+
+/** Feed keys, shared by the cache, the history table and /api/history. */
+export const feedKey = {
+  buoy: (id: string) => `buoy:${id}`,
+  tides: 'tides:kahului',
+  level: 'level:kahului',
+  swan: (spotId: string) => `swan:${spotId}`,
+  wind: (stationId: string) => `wind:${stationId}`,
+  windForecast: (spotId: string) => `windfc:${spotId}`,
+  stream: (gaugeId: string) => `stream:${gaugeId}`,
+};
+
 export const liveFeeds: Feeds = {
-  buoy: (id, now) => cachedFeed(`buoy:${id}`, 10 * MIN, () => fetchBuoy(id, now), now.getTime()),
-  tides: (now) => cachedFeed('tides:kahului', 60 * MIN, () => fetchTidePredictions(now), now.getTime()),
-  waterLevel: (now) => cachedFeed('level:kahului', 5 * MIN, () => fetchWaterLevel(now), now.getTime()),
-  swan: (spot, now) => cachedFeed(`swan:${spot.id}`, 60 * MIN, () => fetchSwan(spot.lat, spot.lon, now), now.getTime()),
-  stationWind: (id, now) => cachedFeed(`wind:${id}`, 10 * MIN, () => fetchStationWind(id, now), now.getTime()),
+  buoy: (id, now) => cachedFeed(feedKey.buoy(id), 10 * MIN, () => fetchBuoy(id, now), now.getTime(), { observedAt: observed }),
+  tides: (now) => cachedFeed(feedKey.tides, 60 * MIN, () => fetchTidePredictions(now), now.getTime()),
+  waterLevel: (now) =>
+    cachedFeed(feedKey.level, 5 * MIN, () => fetchWaterLevel(now), now.getTime(), { observedAt: observed }),
+  swan: (spot, now) => cachedFeed(feedKey.swan(spot.id), 60 * MIN, () => fetchSwan(spot.lat, spot.lon, now), now.getTime()),
+  stationWind: (id, now) =>
+    cachedFeed(feedKey.wind(id), 10 * MIN, () => fetchStationWind(id, now), now.getTime(), { observedAt: observed }),
   windForecast: (spot, now) =>
-    cachedFeed(`windfc:${spot.id}`, 60 * MIN, () => fetchWindForecast(spot.lat, spot.lon, now), now.getTime()),
-  streamFlow: (id, now) => cachedFeed(`stream:${id}`, 30 * MIN, () => fetchStreamFlow(id, now), now.getTime()),
+    cachedFeed(feedKey.windForecast(spot.id), 60 * MIN, () => fetchWindForecast(spot.lat, spot.lon, now), now.getTime()),
+  streamFlow: (id, now) =>
+    cachedFeed(feedKey.stream(id), 30 * MIN, () => fetchStreamFlow(id, now), now.getTime(), { observedAt: (d) => d.latest.time }),
 };
 
 function waveReading(

@@ -4,6 +4,7 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/mockups", "destination": "/mockups/index.html" },
-    { "source": "/((?!api/|mockups/).*)", "destination": "/index.html" }
+    { "source": "/mockups/", "destination": "/mockups/index.html" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

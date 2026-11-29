@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSwanCsv, swanNow, swanUrl } from '../lib/feeds/swan.js';
 import { durationHours, parseGridWind, parseLatestObservation, parseObservationList, toMph } from '../lib/feeds/nws.js';
 import { flowUrl, parseFlow, runoffLevel } from '../lib/feeds/usgs.js';
-import { buildRunoff, buildSwellForecast, buildWind, nearestWindStation, windText } from '../lib/sections.js';
+import { buildRunoff, buildSwellForecast, buildWind, nearestWindStation, windStationsByDistance, windText } from '../lib/sections.js';
 import { buildConditions, type Feeds } from '../lib/conditions.js';
 import { estimateClarity } from '../lib/clarity.js';
 import { parseHiLo, parseLatestLevel } from '../lib/feeds/tides.js';
@@ -148,8 +148,9 @@ describe('section builders', () => {
   });
 
   it('uses the nearest wind station', () => {
-    expect(nearestWindStation(getSpot('honolua')!).id).toBe('PHJH');
-    expect(nearestWindStation(getSpot('makena')!).id).toBe('PHOG');
+    expect(nearestWindStation(getSpot('honolua')!).id).toBe('059HI');
+    expect(windStationsByDistance(getSpot('honolua')!).at(-1)!.id).toBe('PHOG');
+    expect(nearestWindStation(getSpot('makena')!).id).toBe('KPDH1');
   });
 
   it('shows measured and forecast wind with gusts and says how far the station is', () => {
@@ -158,6 +159,7 @@ describe('section builders', () => {
       ok(parseLatestObservation(fx('nws-obs.sample.json'))!),
       ok(parseGridWind(fx('nws-grid.sample.json'))),
       SAMPLE_NOW,
+      'PHOG',
     );
     expect(section.measured).toMatchObject({ kind: 'measured', display: '20 mph, gusts 29, from NE', stale: false });
     expect(section.measured!.note).toMatch(/Kahului Airport, \d+ km from this spot/);
@@ -270,7 +272,7 @@ describe('buildConditions with the new feeds', () => {
     const c = await buildConditions(getSpot('honolua')!, now, {
       ...base('2026-11-27T21:56:00.000Z', extras),
       stationWind: async (id, t) =>
-        id === 'PHJH' ? { status: 'unavailable', data: null, source: { name: 'NWS PHJH', url: '' }, fetchedAt: '' } : extras.stationWind(id, t),
+        id !== 'PHOG' ? { status: 'unavailable', data: null, source: { name: `NWS ${id}`, url: '' }, fetchedAt: '' } : extras.stationWind(id, t),
     });
     expect(c.wind.measured!.source.name).toBe('NWS PHOG');
     expect(c.wind.measured!.note).toMatch(/Kahului Airport, \d+ km/);

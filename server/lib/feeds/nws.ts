@@ -8,10 +8,10 @@
  * Grid values come as ISO "start/duration" runs ("2026-11-29T21:00:00+00:00/PT3H"),
  * so one value can cover several hours; we expand them to hourly.
  *
- * Maui has only two NWS (ASOS) wind stations, both at airports. Kahului
- * (PHOG) sits in the central valley and tracks the trades that funnel through
- * to Māʻalaea and Kīhei; Kapalua (PHJH) covers West Maui. Every reading says
- * which station it is and how far it is from the spot.
+ * Maui has one NWS airport station left on the API (PHOG Kahului; Kapalua
+ * PHJH returns nothing). We prefer the nearest coastal station that is
+ * reporting and fall back to PHOG. Every reading says which station it is and
+ * how far it is from the spot.
  */
 import type { FeedResult, Source } from '../types.js';
 import { fetchText } from '../util.js';
@@ -19,13 +19,22 @@ import { fetchText } from '../util.js';
 const API = 'https://api.weather.gov';
 export const KMH_TO_MPH = 0.621371;
 export const KT_TO_MPH = 1.15078;
-/** ASOS reports hourly (plus specials); older than this is stale. */
-export const WIND_STALE_HOURS = 2;
+/** Stations report hourly or faster, but api.weather.gov can lag ~1 h. */
+export const WIND_STALE_HOURS = 3;
 
 export const WIND_STATIONS: Record<string, { name: string; lat: number; lon: number }> = {
-  PHOG: { name: 'Kahului Airport', lat: 20.8986, lon: -156.4305 },
-  PHJH: { name: 'Kapalua Airport', lat: 20.9629, lon: -156.6731 },
+  // NWS airport (ASOS): the reference station, always tried last if nothing nearer reports.
+  PHOG: { name: 'Kahului Airport', lat: 20.8925, lon: -156.43694 },
+  // Coastal stations that api.weather.gov also serves (Hawaii Mesonet, NOS, refuge).
+  '055HI': { name: 'Olowalu (Hawaii Mesonet)', lat: 20.8208, lon: -156.6152 },
+  '059HI': { name: 'Honolua (Hawaii Mesonet)', lat: 21.0012, lon: -156.6227 },
+  KPDH1: { name: 'Keālia Pond NWR', lat: 20.79492, lon: -156.4668 },
+  P36: { name: 'Māʻalaea Bay', lat: 20.7903, lon: -156.5139 },
+  KLIH1: { name: 'Kahului Harbor', lat: 20.895, lon: -156.47667 },
 };
+
+/** Past this distance a station says little about wind at the spot; skip it. */
+export const WIND_STATION_MAX_KM = 25;
 
 export function stationSource(id: string): Source {
   const s = WIND_STATIONS[id];

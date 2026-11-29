@@ -10,7 +10,7 @@
 import type { FeedResult, ForecastHour, Reading, RunoffSection, Spot, WindSection } from './types.js';
 import type { BuoyObservation } from './feeds/ndbc.js';
 import { swanNow, type SwanForecast, type SwanHour } from './feeds/swan.js';
-import { WIND_STATIONS, WIND_STALE_HOURS, type WindForecast, type WindObservation } from './feeds/nws.js';
+import { WIND_STATIONS, WIND_STALE_HOURS, WIND_STATION_MAX_KM, type WindForecast, type WindObservation } from './feeds/nws.js';
 import { STREAM_GAUGES, runoffLevel, type StreamFlow } from './feeds/usgs.js';
 import { M_TO_FT, ageHours, degToCompass, distanceKm } from './util.js';
 
@@ -90,9 +90,12 @@ export function buildSwellForecast(feed: FeedResult<SwanForecast>, now: Date): {
 
 /** NWS wind stations ordered nearest first. */
 export function windStationsByDistance(spot: Spot): { id: string; km: number }[] {
-  return Object.entries(WIND_STATIONS)
+  const all = Object.entries(WIND_STATIONS)
     .map(([id, s]) => ({ id, km: Math.round(distanceKm(spot.lat, spot.lon, s.lat, s.lon)) }))
     .sort((a, b) => a.km - b.km);
+  // Nearby stations first, then Kahului Airport as the last resort whatever its distance.
+  const near = all.filter((s) => s.km <= WIND_STATION_MAX_KM && s.id !== 'PHOG');
+  return [...near, all.find((s) => s.id === 'PHOG')!];
 }
 
 /** Nearest NWS wind station to a spot. */

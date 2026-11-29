@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dive spot with stale data: Mākena Landing · Fish/Dive mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#DDE5EA}
+*{box-sizing:border-box}
+a{color:#0A6E7C}a:hover{color:#075561}
+.h{font-family:'Space Grotesk',Inter,sans-serif}
+.card{background:#FFFFFF;border:1px solid #DCE4E8;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4A5B66}
+.src{font-size:12px;color:#4A5B66;line-height:1.4}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.meas{background:#E3F1F3;color:#075561}
+.fcst{background:#EBEEF7;color:#33406E}
+.est{border:1.5px dashed #6B4FA0;color:#5A3F8C;background:#F6F2FB}
+.warn{background:#FFF1E6;color:#9A3412}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.big{font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;line-height:1.1}
+.divider{height:1px;background:#E6ECEF}
+</style>
+</head>
+<body>
+<div style="max-width:390px;margin:0 auto;padding:8px 16px;font:600 12px Inter,system-ui,sans-serif;background:#0E1E2A;color:#FFFFFF;display:flex;justify-content:space-between;gap:8px"><span>Mockup · sample data</span><a href="index.html" style="color:#9FE3EC">All screens</a></div>
+<div style="width: 100%; max-width: 390px; margin: 0 auto; min-height: 100vh; background: #F4F7F8; font-family: Inter, system-ui, sans-serif; color: #0E1E2A; display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 32px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="home.html" style="height: 44px; display: flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Spots</a>
+<nav aria-label="Mode" style="display: flex; gap: 2px; background: #E2E9ED; padding: 3px; border-radius: 11px">
+<a href="dive-makena-stale.html" aria-current="page" style="padding: 8px 14px; border-radius: 9px; background: #0A6E7C; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none">Dive</a>
+<a href="fish-kanaha.html" style="padding: 8px 14px; border-radius: 9px; color: #0E1E2A; font-size: 13px; font-weight: 600; text-decoration: none">Fish</a>
+</nav>
+</div>
+
+<div>
+<h1 class="h" style="margin: 0; font-size: 30px; line-height: 1.1">Mākena Landing</h1>
+<div class="src" style="font-size: 13px; margin-top: 4px">South Maui · west-facing · Fri, Nov 27</div>
+</div>
+
+<div role="status" style="display: flex; gap: 12px; align-items: flex-start; background: #FFF1E6; border: 1.5px solid #E8A87C; border-radius: 14px; padding: 14px; color: #7C2D12">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-weight: 700; font-size: 15px">Some data is out of date</div>
+<div style="font-size: 14px; line-height: 1.45">The Lāna'i SW buoy hasn't reported since <b>2:10 AM</b> (9 h ago). Swell below comes from the forecast model only, and the clarity estimate is less certain.</div>
+<a href="#sources" style="font-size: 13px; font-weight: 600; color: #7C2D12; margin-top: 2px">See which sources are affected</a>
+</div>
+</div>
+
+<section class="card" aria-labelledby="clarity-h" style="border: 1.5px solid #CFC2E6">
+<div class="row" style="align-items: center">
+<h2 id="clarity-h" class="lbl" style="margin: 0">Water clarity</h2>
+<span class="chip est">Estimate</span>
+</div>
+<div style="display: flex; align-items: flex-end; gap: 12px">
+<div class="h" style="font-size: 44px; font-weight: 700; line-height: 1">Good</div>
+<div style="padding-bottom: 4px; font-weight: 600">about 30–50 ft</div>
+</div>
+<div role="img" aria-label="Clarity scale: Good, fourth of five steps">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px">
+<div style="height: 10px; border-radius: 5px; background: #8A6A3B"></div>
+<div style="height: 10px; border-radius: 5px; background: #B9965E"></div>
+<div style="height: 10px; border-radius: 5px; background: #4F9A93"></div>
+<div style="height: 10px; border-radius: 5px; background: #8CC7DA; outline: 2.5px solid #0E1E2A; outline-offset: 2px"></div>
+<div style="height: 10px; border-radius: 5px; background: #CFE9F3"></div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9A3412">
+<span style="font-weight: 700">Confidence: Low</span>
+<span style="display: inline-flex; gap: 3px" aria-hidden="true"><span style="width: 14px; height: 6px; border-radius: 3px; background: #9A3412"></span><span style="width: 14px; height: 6px; border-radius: 3px; background: #F3D9C2"></span><span style="width: 14px; height: 6px; border-radius: 3px; background: #F3D9C2"></span></span>
+<span style="color: #4A5B66">· no live buoy reading</span>
+</div>
+<a href="clarity.html" style="height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #F6F2FB; color: #5A3F8C; font-weight: 600; text-decoration: none">How we estimate clarity →</a>
+</section>
+
+<section class="card" aria-labelledby="swell-h">
+<div class="row" style="align-items: center">
+<h2 id="swell-h" class="lbl" style="margin: 0">Swell at this spot</h2>
+<span class="chip fcst">○ Forecast only</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8">
+<div class="src">Primary</div>
+<div class="big">2–3 ft</div>
+<div style="font-size: 14px; font-weight: 600">14 s · S</div>
+</div>
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8">
+<div class="src">Secondary</div>
+<div class="big">&lt;1 ft</div>
+<div style="font-size: 14px; font-weight: 600">8 s · W</div>
+</div>
+</div>
+<div class="src">PacIOOS SWAN Maui model · run 8:00 AM</div>
+<div class="divider"></div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1.5px dashed #C9D4DA; color: #4A5B66">
+<div class="row" style="align-items: center">
+<div style="font-size: 14px; text-decoration: line-through; text-decoration-color: #9FB2BC">Lāna'i SW buoy · 2.2 ft @ 14 s</div>
+<span class="chip warn">9 h old</span>
+</div>
+<div style="font-size: 13px; line-height: 1.4">Last reading 2:10 AM. Shown for reference only and not used in today's numbers. We'll switch back as soon as it reports.</div>
+<div class="src">CDIP 239 · checked 11:20 AM</div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="wind-h">
+<h2 id="wind-h" class="lbl" style="margin: 0">Wind</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8; display: flex; flex-direction: column; gap: 4px">
+<span class="chip meas" style="align-self: flex-start">● Measured now</span>
+<div class="big">6 <span style="font-size: 16px">mph</span></div>
+<div style="font-size: 14px; font-weight: 600">gusts 11 · N</div>
+<div class="src">Nearest station, 3 mi · 11:05 AM</div>
+</div>
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8; display: flex; flex-direction: column; gap: 4px">
+<span class="chip fcst" style="align-self: flex-start">○ Forecast today</span>
+<div class="big">8–12</div>
+<div style="font-size: 14px; font-weight: 600">gusts 25 · NE</div>
+<div class="src">NWS Honolulu · 6:00 AM</div>
+</div>
+</div>
+<div style="display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: #7C2D12; background: #FFF8F1; padding: 10px 12px; border-radius: 10px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span>Trades funnel through the Mā'alaea–Kīhei gap and often hit South Maui harder after noon than the forecast says. Plan early.</span>
+</div>
+</section>
+
+<section class="card" aria-labelledby="tide-h">
+<div class="row" style="align-items: center">
+<h2 id="tide-h" class="lbl" style="margin: 0">Tide &amp; runoff</h2>
+</div>
+<div class="row" style="font-size: 14px"><span>Tide: <b>High 1.9 ft at 11:48 AM</b></span><span class="chip fcst">○</span></div>
+<div class="row" style="font-size: 14px"><span>Runoff: <b>None</b> · dry gulches</span><span class="chip meas">●</span></div>
+<div class="src">NOAA Kahului (1615680) · NWS rain gauge, South Maui · 11:00 AM</div>
+</section>
+
+<section id="sources" class="card" aria-labelledby="src-h" style="background: #EEF3F5">
+<h2 id="src-h" class="lbl" style="margin: 0">Sources on this page</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<div class="row"><span>PacIOOS SWAN Maui (swell)</span><span class="src">8:00 AM ✓</span></div>
+<div class="row" style="color: #9A3412; font-weight: 600"><span>CDIP 239 Lāna'i SW buoy</span><span>2:10 AM · late</span></div>
+<div class="row"><span>Wind station (measured)</span><span class="src">11:05 AM ✓</span></div>
+<div class="row"><span>NWS Honolulu</span><span class="src">6:00 AM ✓</span></div>
+<div class="row"><span>NOAA tides, Kahului</span><span class="src">predicted ✓</span></div>
+</div>
+</section>
+
+<div style="display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #0E1E2A; color: #FFFFFF; font-size: 13px; line-height: 1.4">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"></path><path d="M3 3l18 18"></path></svg>
+<span>Offline variant: same page, with a bar reading “No signal. Showing data saved at 7:05 AM.”</span>
+</div>
+
+<p class="src" style="margin: 0; padding: 0 4px">Planning info only, not a guarantee of safe conditions. If in doubt, don't go out.</p>
+</div>
+</body>
+</html>

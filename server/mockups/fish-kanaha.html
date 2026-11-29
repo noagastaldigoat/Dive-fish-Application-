@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fish spot: Kanahā · Fish/Dive mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#DDE5EA}
+*{box-sizing:border-box}
+a{color:#0A6E7C}a:hover{color:#075561}
+.h{font-family:'Space Grotesk',Inter,sans-serif}
+.card{background:#FFFFFF;border:1px solid #DCE4E8;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4A5B66}
+.src{font-size:12px;color:#4A5B66;line-height:1.4}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.meas{background:#E3F1F3;color:#075561}
+.fcst{background:#EBEEF7;color:#33406E}
+.warn{background:#FFF1E6;color:#9A3412}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.big{font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;line-height:1.1}
+</style>
+</head>
+<body>
+<div style="max-width:390px;margin:0 auto;padding:8px 16px;font:600 12px Inter,system-ui,sans-serif;background:#0E1E2A;color:#FFFFFF;display:flex;justify-content:space-between;gap:8px"><span>Mockup · sample data</span><a href="index.html" style="color:#9FE3EC">All screens</a></div>
+<div style="width: 100%; max-width: 390px; margin: 0 auto; min-height: 100vh; background: #F4F7F8; font-family: Inter, system-ui, sans-serif; color: #0E1E2A; display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 32px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="home.html" style="height: 44px; display: flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Spots</a>
+<nav aria-label="Mode" style="display: flex; gap: 2px; background: #E2E9ED; padding: 3px; border-radius: 11px">
+<a href="dive-olowalu.html" style="padding: 8px 14px; border-radius: 9px; color: #0E1E2A; font-size: 13px; font-weight: 600; text-decoration: none">Dive</a>
+<a href="fish-kanaha.html" aria-current="page" style="padding: 8px 14px; border-radius: 9px; background: #1F4E79; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none">Fish</a>
+</nav>
+</div>
+
+<div>
+<h1 class="h" style="margin: 0; font-size: 30px; line-height: 1.1">Kanahā Beach</h1>
+<div class="src" style="font-size: 13px; margin-top: 4px">Kahului · north shore · shore casting &amp; whipping · Fri, Nov 27</div>
+<a href="#sources" style="display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; font-weight: 600; text-decoration: none; color: #075561">
+<span style="width: 8px; height: 8px; border-radius: 4px; background: #0A6E7C"></span>All sources live · updated 11:20 AM</a>
+</div>
+
+<div role="alert" style="display: flex; gap: 12px; align-items: flex-start; background: #9A3412; border-radius: 14px; padding: 14px; color: #FFFFFF">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-weight: 700; font-size: 16px">Dangerous surf on this shore</div>
+<div style="font-size: 14px; line-height: 1.45">High Surf Advisory until 6 PM Sat. Waves can wash over rocks and the breakwall without warning. Stay off wet rocks.</div>
+<div style="font-size: 12px; opacity: .9">NWS Honolulu · issued 3:42 AM</div>
+</div>
+</div>
+
+<section class="card" aria-labelledby="tide-h">
+<div class="row" style="align-items: center">
+<h2 id="tide-h" class="lbl" style="margin: 0">Tide today</h2>
+<span class="chip fcst">○ Predicted</span>
+</div>
+<div>
+<div class="h" style="font-size: 24px; font-weight: 700">High now · outgoing from 11:48 AM</div>
+<div style="font-size: 14px; color: #4A5B66; margin-top: 2px">Next low 0.4 ft at 5:40 PM, right around sunset</div>
+</div>
+<svg width="326" height="132" viewBox="0 0 326 132" role="img" aria-label="Tide curve with night shaded. Low 5:12 AM, high 11:48 AM, low 5:40 PM near sunset, high 11:58 PM. Now is at high tide.">
+<rect x="0" y="0" width="93" height="110" fill="#EEF1F6"></rect>
+<rect x="238" y="0" width="88" height="110" fill="#EEF1F6"></rect>
+<path d="M0,59 C30,74 50,98 70.6,98 C105,98 125,26 160,26 C195,26 205,94 240,94 C275,94 295,16 326,16 L326,110 L0,110 Z" fill="#DCE8F3"></path>
+<path d="M0,59 C30,74 50,98 70.6,98 C105,98 125,26 160,26 C195,26 205,94 240,94 C275,94 295,16 326,16" fill="none" stroke="#1F4E79" stroke-width="2.5"></path>
+<line x1="159" y1="6" x2="159" y2="110" stroke="#0E1E2A" stroke-width="1.5" stroke-dasharray="3 3"></line>
+<circle cx="159" cy="26" r="5" fill="#0E1E2A"></circle>
+<line x1="0" y1="110" x2="326" y2="110" stroke="#C9D4DA" stroke-width="1"></line>
+<text x="2" y="126" font-size="11" fill="#4A5B66" font-family="Inter, sans-serif">12a</text>
+<text x="74" y="126" font-size="11" fill="#4A5B66" font-family="Inter, sans-serif">6a</text>
+<text x="150" y="126" font-size="11" fill="#0E1E2A" font-weight="700" font-family="Inter, sans-serif">now</text>
+<text x="230" y="126" font-size="11" fill="#4A5B66" font-family="Inter, sans-serif">6p</text>
+<text x="300" y="126" font-size="11" fill="#4A5B66" font-family="Inter, sans-serif">12a</text>
+</svg>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; font-size: 12px; text-align: center">
+<div><div class="src">Low</div><div style="font-weight: 600">5:12a</div><div class="src">0.3 ft</div></div>
+<div><div class="src">High</div><div style="font-weight: 700">11:48a</div><div class="src">1.9 ft</div></div>
+<div><div class="src">Low</div><div style="font-weight: 600">5:40p</div><div class="src">0.4 ft</div></div>
+<div><div class="src">High</div><div style="font-weight: 600">11:58p</div><div class="src">2.1 ft</div></div>
+</div>
+<div class="src">NOAA Kahului Harbor (1615680), about 1 mi away</div>
+</section>
+
+<section class="card" aria-labelledby="sky-h">
+<h2 id="sky-h" class="lbl" style="margin: 0">Light &amp; moon</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; font-size: 14px">
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8"><div class="src">First light · sunrise</div><div style="font-weight: 700; font-size: 16px">6:27 · 6:51 AM</div></div>
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8"><div class="src">Sunset · last light</div><div style="font-weight: 700; font-size: 16px">5:44 · 6:08 PM</div></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Waning gibbous moon, 89 percent lit"><circle cx="18" cy="18" r="15" fill="#E7EDF2" stroke="#9FB2BC" stroke-width="1.5"></circle><path d="M18 3 A15 15 0 0 0 18 33 A11 15 0 0 1 18 3 Z" fill="#33414A" opacity=".55"></path></svg>
+<div><div style="font-weight: 700">Waning gibbous · 89%</div><div class="src" style="font-size: 13px">Full moon was Tue · moonrise 8:31 PM</div></div>
+</div>
+<div class="src">US Naval Observatory · calculated</div>
+</section>
+
+<section class="card" aria-labelledby="wind-h">
+<h2 id="wind-h" class="lbl" style="margin: 0">Wind</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8; display: flex; flex-direction: column; gap: 4px">
+<span class="chip meas" style="align-self: flex-start">● Measured now</span>
+<div class="big">18 <span style="font-size: 16px">mph</span></div>
+<div style="font-size: 14px; font-weight: 600">gusts 26 · NE</div>
+<div class="src">Kahului Airport · 11:00 AM</div>
+</div>
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8; display: flex; flex-direction: column; gap: 4px">
+<span class="chip fcst" style="align-self: flex-start">○ Forecast today</span>
+<div class="big">20–25</div>
+<div style="font-size: 14px; font-weight: 600">gusts 32 · NE</div>
+<div class="src">NWS Honolulu · 6:00 AM</div>
+</div>
+</div>
+<div style="font-size: 13px; line-height: 1.4; color: #33414A">Side-onshore here. Lighter at first light, strongest mid-afternoon.</div>
+</section>
+
+<section class="card" aria-labelledby="surf-h">
+<div class="row" style="align-items: center">
+<h2 id="surf-h" class="lbl" style="margin: 0">Surf &amp; swell</h2>
+<span class="chip warn">Advisory</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8">
+<span class="chip fcst">○ Forecast</span>
+<div class="big" style="margin-top: 6px">10–14 ft</div>
+<div style="font-size: 13px; font-weight: 600">North-facing shores, today</div>
+<div class="src" style="margin-top: 4px">NWS surf forecast · 5:30 AM</div>
+</div>
+<div style="padding: 12px; border-radius: 12px; background: #F4F7F8">
+<span class="chip meas">● Measured</span>
+<div class="big" style="margin-top: 6px">9.2 ft</div>
+<div style="font-size: 13px; font-weight: 600">@ 15 s · NNW</div>
+<div class="src" style="margin-top: 4px">Pauwela buoy (CDIP 187) · 11:00 AM</div>
+</div>
+</div>
+<div style="font-size: 13px; line-height: 1.4; color: #33414A">Kahului Bay shelters part of this beach, but sets break across the reef. Dropping Sun into Mon.</div>
+</section>
+
+<section class="card" aria-labelledby="runoff-h">
+<div class="row" style="align-items: center">
+<h2 id="runoff-h" class="lbl" style="margin: 0">Runoff</h2>
+<span class="chip meas">● Measured</span>
+</div>
+<div class="h" style="font-size: 18px; font-weight: 700">Low · some brown water near stream mouths</div>
+<div style="font-size: 14px; color: #4A5B66; line-height: 1.4">Streams into Kahului Bay ran high Wed and are dropping. 0.3 in rain in the last 72 h here.</div>
+<div class="src">USGS stream gauge, Central Maui · 10:45 AM</div>
+</section>
+
+<section id="sources" class="card" aria-labelledby="src-h" style="background: #EEF3F5">
+<h2 id="src-h" class="lbl" style="margin: 0">Sources on this page</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<div class="row"><span>NOAA tides, Kahului</span><span class="src">predicted ✓</span></div>
+<div class="row"><span>Kahului Airport wind</span><span class="src">11:00 AM ✓</span></div>
+<div class="row"><span>NWS surf forecast &amp; alerts</span><span class="src">5:30 AM ✓</span></div>
+<div class="row"><span>CDIP 187 Pauwela buoy</span><span class="src">11:00 AM ✓</span></div>
+<div class="row"><span>USGS stream gauge</span><span class="src">10:45 AM ✓</span></div>
+</div>
+<a href="about.html" style="font-size: 14px; font-weight: 600">About our sources &amp; safety</a>
+</section>
+
+<p class="src" style="margin: 0; padding: 0 4px">Planning info only, not a guarantee of safe conditions. Never turn your back on the ocean.</p>
+</div>
+</body>
+</html>

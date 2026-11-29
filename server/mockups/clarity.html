@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>How the clarity estimate works · Fish/Dive mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#DDE5EA}
+*{box-sizing:border-box}
+a{color:#0A6E7C}a:hover{color:#075561}
+.h{font-family:'Space Grotesk',Inter,sans-serif}
+.card{background:#FFFFFF;border:1px solid #DCE4E8;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4A5B66}
+.src{font-size:12px;color:#4A5B66;line-height:1.4}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.est{border:1.5px dashed #6B4FA0;color:#5A3F8C;background:#F6F2FB}
+.p{margin:0;font-size:15px;line-height:1.5;color:#22323C}
+.step{display:flex;gap:12px;align-items:flex-start}
+.num{flex:none;width:28px;height:28px;border-radius:14px;background:#F6F2FB;color:#5A3F8C;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div style="max-width:390px;margin:0 auto;padding:8px 16px;font:600 12px Inter,system-ui,sans-serif;background:#0E1E2A;color:#FFFFFF;display:flex;justify-content:space-between;gap:8px"><span>Mockup · sample data</span><a href="index.html" style="color:#9FE3EC">All screens</a></div>
+<div style="width: 100%; max-width: 390px; margin: 0 auto; min-height: 100vh; background: #F4F7F8; font-family: Inter, system-ui, sans-serif; color: #0E1E2A; display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 32px">
+
+<a href="dive-olowalu.html" style="height: 44px; display: flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: none; align-self: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Olowalu</a>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span class="chip est" style="align-self: flex-start">Estimate</span>
+<h1 class="h" style="margin: 0; font-size: 28px; line-height: 1.15">How we estimate water clarity</h1>
+<p class="p">No one measures underwater visibility at Maui dive spots in real time. So we estimate it from things that are measured, and we tell you how sure we are.</p>
+</div>
+
+<section class="card" aria-labelledby="in-h">
+<h2 id="in-h" class="lbl" style="margin: 0">What goes into it</h2>
+<div class="step"><span class="num">1</span><div><div style="font-weight: 700">Rain &amp; stream flow</div><p class="p" style="font-size: 14px">Rain in the last 72 hours and nearby stream gauges. Brown water after storms is the biggest clarity killer.</p></div></div>
+<div class="step"><span class="num">2</span><div><div style="font-weight: 700">Swell hitting the spot</div><p class="p" style="font-size: 14px">Height, period and direction, compared with which way the spot faces. Swell stirs up sand.</p></div></div>
+<div class="step"><span class="num">3</span><div><div style="font-weight: 700">Wind</div><p class="p" style="font-size: 14px">Onshore wind chops the surface and pushes murky water in. Offshore wind usually helps.</p></div></div>
+<div class="step"><span class="num">4</span><div><div style="font-weight: 700">Spot history</div><p class="p" style="font-size: 14px">How fast each spot usually clears, tuned with Hui O Ka Wai Ola water samples taken around Maui since 2016.</p></div></div>
+</section>
+
+<section class="card" aria-labelledby="scale-h">
+<h2 id="scale-h" class="lbl" style="margin: 0">The scale</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 14px; border-radius: 7px; background: #CFE9F3; flex: none"></span><b style="width: 78px">Excellent</b><span>50 ft or more</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 14px; border-radius: 7px; background: #8CC7DA; flex: none"></span><b style="width: 78px">Good</b><span>30–50 ft</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 14px; border-radius: 7px; background: #4F9A93; flex: none"></span><b style="width: 78px">Fair</b><span>15–30 ft</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 14px; border-radius: 7px; background: #B9965E; flex: none"></span><b style="width: 78px">Poor</b><span>5–15 ft</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 14px; border-radius: 7px; background: #8A6A3B; flex: none"></span><b style="width: 78px">Murky</b><span>under 5 ft</span></div>
+</div>
+<p class="src" style="margin: 0">Ranges are placeholders until we calibrate against real dives.</p>
+</section>
+
+<section class="card" aria-labelledby="conf-h">
+<h2 id="conf-h" class="lbl" style="margin: 0">Confidence</h2>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.4">
+<div><b>High</b> · all inputs fresh and conditions are steady.</div>
+<div><b>Medium</b> · inputs fresh, but conditions are changing (like clearing after rain).</div>
+<div><b>Low</b> · a key source is missing or old, or the spot has little history.</div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="not-h" style="background: #FFF8F1; border-color: #F3D9C2">
+<h2 id="not-h" class="lbl" style="margin: 0; color: #9A3412">What it can't see</h2>
+<p class="p" style="font-size: 14px">Plankton blooms, sewage or construction runoff, a boat stirring the bottom, or a local squall. Treat the estimate as a starting point, then look for yourself.</p>
+</section>
+
+<section class="card" aria-labelledby="rep-h">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 id="rep-h" class="lbl" style="margin: 0">Help us get better</h2>
+<span class="chip" style="background: #EEF1F3; color: #4A5B66">Planned</span>
+</div>
+<p class="p" style="font-size: 14px">After a dive, tell us what you actually saw. Your reports tune the estimate for each spot.</p>
+<a href="clarity.html" style="height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #5A3F8C; color: #FFFFFF; font-weight: 600; text-decoration: none">Report today's visibility</a>
+</section>
+</div>
+</body>
+</html>

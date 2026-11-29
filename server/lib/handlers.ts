@@ -10,6 +10,8 @@ import { historyFeeds, summarizeHistory } from './history.js';
 import { cachedFeed } from './cache.js';
 import { BUOYS, fetchBuoy } from './feeds/ndbc.js';
 import { fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
+import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
+import { STREAM_GAUGES, fetchStreamFlow } from './feeds/usgs.js';
 
 const headers = {
   'content-type': 'application/json; charset=utf-8',
@@ -67,7 +69,7 @@ export async function historyHandler(req: Request, store: Store | null = getStor
 export async function ingestHandler(
   req: Request,
   store: Store | null = getStore(),
-  feeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel },
+  feeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow },
 ): Promise<Response> {
   if (!store) return json({ error: 'Database not configured' }, 503, noStore);
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
@@ -84,6 +86,17 @@ export async function ingestHandler(
     ),
     [feedKey.tides, cachedFeed(feedKey.tides, 0, () => feeds.fetchTidePredictions(now), t, { store })],
     [feedKey.level, cachedFeed(feedKey.level, 0, () => feeds.fetchWaterLevel(now), t, { store, observedAt: observed })],
+    ...Object.keys(WIND_STATIONS).map(
+      (id) => [feedKey.wind(id), cachedFeed(feedKey.wind(id), 0, () => feeds.fetchStationWind(id, now), t, { store, observedAt: observed })] as [string, Promise<{ status: string }>],
+    ),
+    ...Object.keys(STREAM_GAUGES).map(
+      (id) =>
+        [
+          feedKey.stream(id),
+          cachedFeed(feedKey.stream(id), 0, () => feeds.fetchStreamFlow(id, now), t, { store, observedAt: (d) => d.latest.time }),
+        ] as [string, Promise<{ status: string }>],
+    ),
+    // SWAN and the NWS forecast are per-spot forecasts, fetched on demand and cached for an hour.
   ];
   const results = await Promise.all(jobs.map(async ([k, p]) => [k, (await p).status] as const));
   return json({ ranAt: now.toISOString(), feeds: Object.fromEntries(results) }, 200, noStore);

@@ -1,0 +1,18 @@
+name: Live feeds
+# Fetches PacIOOS, NWS, USGS, NDBC and NOAA for real and checks that every
+# parser understands today's responses. External services can be down, so
+# this is informational, not a required check.
+on:
+  pull_request:
+    paths: ['server/lib/**', 'server/scripts/**', '.github/workflows/live-feeds.yml']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npx tsx scripts/feed-check.ts

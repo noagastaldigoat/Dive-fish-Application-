@@ -15,6 +15,10 @@ import type { Spot } from './types.js';
 const NORTH_BACKUPS = ['51201', '51202']; // Waimea Bay (NW swell), Mokapu Point (N/NE)
 const SOUTH_BACKUPS = ['51211']; // Pearl Harbor entrance (south swell)
 
+// Runoff gauges (USGS). Olowalu and Honolua streams aren't gauged, so they
+// borrow Honokōhau (same West Maui mountains, same storms) as a rain proxy.
+// South Maui gulches aren't gauged at all and run only after big storms.
+
 export const SPOTS: Spot[] = [
   {
     id: 'olowalu',
@@ -26,6 +30,8 @@ export const SPOTS: Spot[] = [
     buoyId: '51213',
     backupBuoyIds: SOUTH_BACKUPS,
     exposure: { from: 170, to: 270 },
+    streamGaugeId: '16620000',
+    streamGaugeIsProxy: true,
     notes: 'Shallow reef; clouds up fast after rain in the valley. Swell from the Lanai buoy is a proxy.',
   },
   {
@@ -38,6 +44,8 @@ export const SPOTS: Spot[] = [
     buoyId: '51205',
     backupBuoyIds: NORTH_BACKUPS,
     exposure: { from: 280, to: 20 },
+    streamGaugeId: '16620000',
+    streamGaugeIsProxy: true,
     notes: 'Best in summer. Any NW swell turns it murky and dangerous.',
   },
   {
@@ -85,6 +93,8 @@ export const SPOTS: Spot[] = [
     buoyId: '51205',
     backupBuoyIds: NORTH_BACKUPS,
     exposure: { from: 300, to: 90 },
+    streamGaugeId: '16604500',
+    streamGaugeIsProxy: true,
   },
   {
     id: 'kahului-breakwall',
@@ -96,6 +106,7 @@ export const SPOTS: Spot[] = [
     buoyId: '51205',
     backupBuoyIds: NORTH_BACKUPS,
     exposure: { from: 315, to: 45 },
+    streamGaugeId: '16604500',
   },
 ];
 

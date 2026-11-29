@@ -27,11 +27,18 @@ export function inArc(deg: number, from: number, to: number): boolean {
   return from <= to ? d >= from && d <= to : d >= from || d <= to;
 }
 
-export async function fetchText(url: string, timeoutMs = 8000): Promise<string> {
+export async function fetchText(url: string, timeoutMs = 8000, headers: Record<string, string> = {}): Promise<string> {
   const res = await fetch(url, {
     signal: AbortSignal.timeout(timeoutMs),
-    headers: { 'User-Agent': 'maui-conditions-app/0.1 (open data client)' },
+    headers: { 'User-Agent': 'maui-conditions-app/0.1 (open data client)', ...headers },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
   return res.text();
+}
+
+/** Great-circle distance in km. */
+export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
 }

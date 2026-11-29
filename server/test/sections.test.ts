@@ -278,6 +278,16 @@ describe('buildConditions with the new feeds', () => {
     expect(c.wind.measured!.note).toMatch(/Kahului Airport, \d+ km/);
   });
 
+  it('skips a stale nearby station when a farther one is fresh', async () => {
+    const extras = okExtras();
+    const c = await buildConditions(getSpot('makena')!, now, {
+      ...base('2026-11-27T21:56:00.000Z', extras),
+      stationWind: async (id, t) => ({ ...(await extras.stationWind(id, t)), status: id === 'KPDH1' ? 'stale' : 'ok' }),
+    });
+    expect(c.wind.measured!.source.name).not.toBe('NWS KPDH1');
+    expect(c.wind.measured!.stale).toBe(false);
+  });
+
   it('lets a few-hours-old stream reading count, but not a days-old one', async () => {
     const stale = { ...okExtras(), streamFlow: okExtras('stale').streamFlow };
     const c = await buildConditions(getSpot('honolua')!, now, base('2026-11-27T21:56:00.000Z', stale));

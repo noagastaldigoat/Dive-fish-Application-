@@ -200,16 +200,18 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
   };
 }
 
-/** Nearest wind station that is reporting; otherwise the nearest one (shown as down). */
+/**
+ * Nearest wind station with a fresh reading; else the nearest with any
+ * reading (shown as old); else the nearest (shown as down).
+ */
 async function pickWindStation(spot: Spot, now: Date, feeds: Feeds) {
-  const order = windStationsByDistance(spot);
-  let first: { id: string; feed: FeedResult<WindObservation> } | null = null;
-  for (const { id } of order) {
+  const tried: { id: string; feed: FeedResult<WindObservation> }[] = [];
+  for (const { id } of windStationsByDistance(spot)) {
     const feed = await feeds.stationWind(id, now);
-    if (feed.data) return { id, feed };
-    first ??= { id, feed };
+    if (feed.status === 'ok' && feed.data) return { id, feed };
+    tried.push({ id, feed });
   }
-  return first!;
+  return tried.find((t) => t.feed.data) ?? tried[0];
 }
 
 /**

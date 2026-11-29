@@ -1,8 +1,13 @@
 /**
  * Sign-in state for the whole app. Signing in is optional: every screen
- * works signed out. Uses Supabase email one-time codes, which work the same
- * on iPhone, Android and web (no redirect setup); on web the link in the
- * email also works.
+ * works signed out.
+ *
+ * Uses Supabase email sign-in links ("magic links"): the link brings the
+ * person back to /account on the web app, where supabase-js picks the
+ * session out of the URL. The link-only email is Supabase's default; a
+ * 6-digit code (verifyCode) needs an edited email template, which Supabase
+ * only allows with custom SMTP. Phones will need a deep link or the code
+ * once the native apps ship.
  */
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -13,7 +18,7 @@ interface AuthState {
   session: Session | null;
   email: string | null;
   loading: boolean;
-  sendCode(email: string): Promise<void>;
+  sendLink(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
   signOut(): Promise<void>;
 }
@@ -55,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       email: session?.user.email ?? null,
       loading,
-      async sendCode(email) {
+      async sendLink(email) {
         const { error } = await supabase.auth.signInWithOtp({
           email: email.trim(),
           options: { emailRedirectTo: redirectTo() },

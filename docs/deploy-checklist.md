@@ -15,8 +15,7 @@ Do these once, in this order. Steps 1-2 should be done **before** merging the PR
 1. [ ] **Supabase → GitHub integration** (Project Settings → Integrations → GitHub): repository `noagastaldigoat/dive-fish-application-`, **Working directory** `.`, **Production branch** `main`, **Deploy to production** on. Automatic branching can stay off (free plan has no preview branches).
 2. [ ] **Vercel env vars, added by hand** (the Vercel Marketplace "Supabase" integration only creates *new* projects, so don't install it): Supabase → Project Settings → API Keys → copy the secret key (`sb_secret_…`). In Vercel → *dive-fish-application--server* → Settings → Environment Variables, add `SUPABASE_URL` = `https://wcidjntfrwkgcfydgozy.supabase.co` and `SUPABASE_SECRET_KEY` = that key (mark it Sensitive), for Production and Preview. Never prefix the secret with `NEXT_PUBLIC_` or `EXPO_PUBLIC_`.
 3. [ ] **Supabase → Authentication → URL Configuration**: Site URL `https://dive-fish-application-server.vercel.app`; Redirect URLs add `https://dive-fish-application-server.vercel.app/**` and `http://localhost:8081/**`.
-4. [ ] **Supabase → Authentication → Emails → Templates → Magic Link**: add the line `Your code: {{ .Token }}` to the message body, so the email carries the 6-digit code as well as the link.
-5. [ ] Merge the PR. Then run the checks below, plus: open `/account` on the live site, sign in with your email, and confirm "Signed in as" shows it.
+4. [ ] Merge the PR. Then run the checks below, plus: open `/account` on the live site, request a sign-in link, open it on the same device, and confirm "Signed in as" shows it.
 
 ## Every deploy
 

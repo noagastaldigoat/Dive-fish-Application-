@@ -4,8 +4,16 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native';
 import { isValidEmail, useAuth } from '../lib/auth';
+
+function readLinkError(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1));
+  const msg = params.get('error_description');
+  return msg ? `${msg.replace(/\+/g, ' ')}. Request a new link.` : null;
+}
+const linkError = readLinkError();
 
 const palette = {
   light: { bg: '#F4F7F8', card: '#FFFFFF', text: '#0E1E2A', muted: '#4A5B66', border: '#DCE4E8', accent: '#0A6E7C', onAccent: '#FFFFFF', danger: '#B3261E' },
@@ -14,12 +22,12 @@ const palette = {
 
 export default function Account() {
   const c = palette[useColorScheme() === 'dark' ? 'dark' : 'light'];
-  const { email: signedInAs, loading, sendCode, verifyCode, signOut } = useAuth();
+  const { email: signedInAs, loading, sendLink, signOut } = useAuth();
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // An expired or already-used link comes back with the reason in the URL.
+  const [error, setError] = useState<string | null>(linkError);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -60,9 +68,9 @@ export default function Account() {
               <Text style={[styles.buttonText, { color: c.onAccent }]}>Sign out</Text>
             </Pressable>
           </>
-        ) : step === 'email' ? (
+        ) : !sent ? (
           <>
-            <Text style={{ color: c.muted }}>We’ll email you a 6-digit code. No password needed.</Text>
+            <Text style={{ color: c.muted }}>We’ll email you a sign-in link. No password needed.</Text>
             <Text nativeID="email-label" style={[styles.label, { color: c.text }]}>Email</Text>
             <TextInput
               accessibilityLabelledBy="email-label"
@@ -79,38 +87,19 @@ export default function Account() {
             <Pressable
               accessibilityRole="button"
               disabled={busy || !isValidEmail(email)}
-              onPress={() => run(async () => { await sendCode(email); setStep('code'); })}
+              onPress={() => run(async () => { await sendLink(email); setSent(true); })}
               style={button(!busy && isValidEmail(email))}
             >
-              <Text style={[styles.buttonText, { color: c.onAccent }]}>{busy ? 'Sending…' : 'Email me a code'}</Text>
+              <Text style={[styles.buttonText, { color: c.onAccent }]}>{busy ? 'Sending…' : 'Email me a sign-in link'}</Text>
             </Pressable>
           </>
         ) : (
           <>
+            <Text style={[styles.strong, { color: c.text }]}>Check your email</Text>
             <Text style={{ color: c.muted }}>
-              Check {email.trim()} for a 6-digit code, or tap the link in the email if it’s on this device.
+              We sent a link to {email.trim()}. Open it on this device and you’ll come back here signed in. It can take a minute; check spam if it doesn’t show up.
             </Text>
-            <Text nativeID="code-label" style={[styles.label, { color: c.text }]}>Code</Text>
-            <TextInput
-              accessibilityLabelledBy="code-label"
-              value={code}
-              onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 8))}
-              autoComplete="one-time-code"
-              keyboardType="number-pad"
-              inputMode="numeric"
-              placeholder="123456"
-              placeholderTextColor={c.muted}
-              style={input}
-            />
-            <Pressable
-              accessibilityRole="button"
-              disabled={busy || code.length < 6}
-              onPress={() => run(async () => { await verifyCode(email, code); router.replace('/'); })}
-              style={button(!busy && code.length >= 6)}
-            >
-              <Text style={[styles.buttonText, { color: c.onAccent }]}>{busy ? 'Checking…' : 'Sign in'}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => { setStep('email'); setCode(''); }} style={styles.secondary}>
+            <Pressable accessibilityRole="button" onPress={() => setSent(false)} style={styles.secondary}>
               <Text style={{ color: c.accent, fontWeight: '600' }}>Use a different email</Text>
             </Pressable>
           </>

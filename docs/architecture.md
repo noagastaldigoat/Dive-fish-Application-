@@ -58,7 +58,7 @@ A pg_cron job in Supabase calls `GET /api/ingest` every 15 minutes. The endpoint
 
 ## Accounts (sign-in)
 
-Signing in is optional; every screen works signed out. The app uses Supabase Auth **email one-time codes**: enter an email, get a 6-digit code (the email also has a link that signs in on web). Codes work the same on iPhone, Android and web with no deep-link or OAuth setup, which is why they were picked over Google sign-in for now; Google/Apple can be added later without changing the rest. The session is stored on the device (AsyncStorage) and refreshed while the app is open.
+Signing in is optional; every screen works signed out. The app uses Supabase Auth **email sign-in links**: enter an email, tap the link, and you land back on `/account` signed in (the web app reads the session from the link). It needs no passwords and no OAuth setup, which is why it was picked over Google sign-in for now; Google/Apple can be added later without changing the rest. The session is stored on the device (AsyncStorage) and refreshed while the app is open. Links point at the web app, so when the native apps ship we'll add a deep link or switch to 6-digit codes (that needs an edited email template, which Supabase only allows with custom SMTP).
 
 Accounts don't unlock any data yet. When we add per-user features (saved spots, alerts), each new table gets RLS policies like `user_id = auth.uid()`. The ocean-data tables stay server-only.
 

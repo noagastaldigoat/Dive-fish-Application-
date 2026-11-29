@@ -12,6 +12,7 @@ Fishing and diving conditions for Maui spots, in one place: water clarity (estim
 - Old data is never shown as current: it gets an orange "Old data · N h ago" chip and a banner. Clarity refuses to guess when its inputs are more than 12 h old.
 - If a source goes down, the API serves the last good value (marked as cached, kept in Supabase so it survives restarts) and the phone keeps its own saved copy for no-signal beaches.
 - Safety disclaimer on every spot page: planning information, not a guarantee.
+- Signing in (email code, `/account`) is optional; nothing is hidden behind it.
 
 ## What's in here
 

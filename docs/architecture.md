@@ -34,7 +34,7 @@ Maui Dive & Fish shows divers and shore fishermen the conditions at a spot in on
  └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**The app only ever talks to our API.** It never talks to Supabase or NOAA directly. That keeps keys off phones, lets us fix a broken source in one place without an app store release, and means one cache serves every user.
+**The app gets all ocean data from our API.** It never reads Supabase tables or NOAA directly. The one exception is sign-in: the app uses Supabase Auth with the publishable key (see Accounts below). That keeps keys off phones, lets us fix a broken source in one place without an app store release, and means one cache serves every user.
 
 ## How a request is answered
 
@@ -56,12 +56,20 @@ A pg_cron job in Supabase calls `GET /api/ingest` every 15 minutes. The endpoint
 
 `/api/history?spot=…` reads 8 days of buoy rows and builds 7 Hawaii calendar days (oldest first). For each day it uses the spot's own buoy if it reported, otherwise the first backup buoy that did, and notes the switch. The day's swell is the biggest daytime (6 am to 6 pm) primary swell; the clarity estimate comes from that same reading and is labelled Estimate, Low confidence. Days with no data say "No buoy readings stored for this day." History starts empty and fills from the first ingest run after deploy.
 
+## Accounts (sign-in)
+
+Signing in is optional; every screen works signed out. The app uses Supabase Auth **email one-time codes**: enter an email, get a 6-digit code (the email also has a link that signs in on web). Codes work the same on iPhone, Android and web with no deep-link or OAuth setup, which is why they were picked over Google sign-in for now; Google/Apple can be added later without changing the rest. The session is stored on the device (AsyncStorage) and refreshed while the app is open.
+
+Accounts don't unlock any data yet. When we add per-user features (saved spots, alerts), each new table gets RLS policies like `user_id = auth.uid()`. The ocean-data tables stay server-only.
+
+Supabase's built-in email sender only delivers to members of the Supabase organization and a few emails per hour. That's fine for Martin; before outside testers sign in, set up custom SMTP (Resend, Postmark, etc.) in Supabase → Authentication → Emails.
+
 ## Security
 
 | Concern | How it's handled |
 | --- | --- |
 | Database access | RLS is on for every table, with **no** policies, and `anon` / `authenticated` have every privilege revoked. Only the `service_role` (the server's secret key) can read or write. A CI test proves the public roles get "permission denied". |
-| Secret key | Lives only in Vercel env vars (`SUPABASE_SECRET_KEY`, synced by the Supabase integration). Never in `mobile/`, never in an `EXPO_PUBLIC_` variable, never in the repo. The app doesn't need even the publishable key, since it never calls Supabase. |
+| Keys | The **secret** key lives only in Vercel env vars (`SUPABASE_SECRET_KEY`, synced by the Supabase integration): never in `mobile/`, never in an `EXPO_PUBLIC_` variable, never in the repo. The app ships only the **publishable** key, which is public by design and can't read the data tables (no grants, RLS on). |
 | Ingest endpoint | Requires `Authorization: Bearer <token>`. The token is 256 random bits generated inside Postgres and stored in Supabase Vault. The API checks it through `verify_ingest_token()`, which only `service_role` can execute. Nothing to copy between dashboards, nothing in chat or git. Fails closed if the check errors. |
 | Bad data | Check constraints on feed keys and statuses; parsers treat NOAA's "MM" as missing and never invent values. |
 | Abuse | Unauthenticated ingest calls cost one database lookup and get a 401. Public endpoints are cached at Vercel's CDN for 2 minutes. |

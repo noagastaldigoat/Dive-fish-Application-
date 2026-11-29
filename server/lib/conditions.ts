@@ -20,10 +20,20 @@ export interface Feeds {
   waterLevel: (now: Date) => Promise<FeedResult<WaterLevel>>;
 }
 
+const observed = (d: { observedAt: string }) => d.observedAt;
+
+/** Feed keys, shared by the cache, the history table and /api/history. */
+export const feedKey = {
+  buoy: (id: string) => `buoy:${id}`,
+  tides: 'tides:kahului',
+  level: 'level:kahului',
+};
+
 export const liveFeeds: Feeds = {
-  buoy: (id, now) => cachedFeed(`buoy:${id}`, 10 * MIN, () => fetchBuoy(id, now), now.getTime()),
-  tides: (now) => cachedFeed('tides:kahului', 60 * MIN, () => fetchTidePredictions(now), now.getTime()),
-  waterLevel: (now) => cachedFeed('level:kahului', 5 * MIN, () => fetchWaterLevel(now), now.getTime()),
+  buoy: (id, now) => cachedFeed(feedKey.buoy(id), 10 * MIN, () => fetchBuoy(id, now), now.getTime(), { observedAt: observed }),
+  tides: (now) => cachedFeed(feedKey.tides, 60 * MIN, () => fetchTidePredictions(now), now.getTime()),
+  waterLevel: (now) =>
+    cachedFeed(feedKey.level, 5 * MIN, () => fetchWaterLevel(now), now.getTime(), { observedAt: observed }),
 };
 
 function waveReading(

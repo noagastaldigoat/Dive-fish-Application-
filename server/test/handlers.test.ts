@@ -71,10 +71,13 @@ describe('/api/ingest', () => {
     expect(store.rows.size).toBe(13);
   });
 
-  it('fails closed if token verification errors', async () => {
+  it('fails closed with 503 (not 401) if the database is unreachable', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const store = memoryStore(TOKEN);
     store.fail(true);
-    expect((await ingestHandler(req('/api/ingest', `Bearer ${TOKEN}`), store, fakeFeeds)).status).toBe(401);
+    const res = await ingestHandler(req('/api/ingest', `Bearer ${TOKEN}`), store, fakeFeeds);
+    expect(res.status).toBe(503);
+    expect(store.feeds.size).toBe(0);
   });
 });
 

@@ -73,7 +73,15 @@ export async function ingestHandler(
 ): Promise<Response> {
   if (!store) return json({ error: 'Database not configured' }, 503, noStore);
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
-  const ok = token.length >= 32 && (await store.verifyIngestToken(token).catch(() => false));
+  if (token.length < 32) return json({ error: 'Unauthorized' }, 401, noStore);
+  let ok: boolean;
+  try {
+    ok = await store.verifyIngestToken(token);
+  } catch (e) {
+    // Fail closed, but say it's the database, not the token (see /api/health).
+    console.error('[ingest] token check failed:', (e as Error).message);
+    return json({ error: 'Database unreachable; see /api/health' }, 503, noStore);
+  }
   if (!ok) return json({ error: 'Unauthorized' }, 401, noStore);
 
   const now = new Date();

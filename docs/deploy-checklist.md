@@ -37,7 +37,7 @@ Do these once, in this order. Steps 1-2 should be done **before** merging the PR
 
 **Within 30 minutes of the first Supabase deploy**
 
-- [ ] Supabase → Integrations → Cron: job `ingest-feeds` shows runs every 15 min with status *succeeded*.
+- [ ] Supabase → Integrations → Cron: job `ingest-health` succeeds (it fails whenever the last `/api/ingest` call wasn't 2xx; `ingest-feeds` itself always shows succeeded because the HTTP call is asynchronous).
 - [ ] Supabase → SQL editor: `select feed, last_status, last_attempt_at, last_error from feed_cache order by feed;` shows one row per feed with a recent `last_attempt_at`. (`buoy:51205` and `buoy:51213` will say `unavailable` / `stale` while the Maui buoys are offline. That's expected.)
 - [ ] `select feed, count(*), max(observed_at) from readings group by feed;` grows by about 2 rows per buoy per hour.
 - [ ] Supabase → Advisors → Security: no errors.
@@ -48,6 +48,7 @@ Do these once, in this order. Steps 1-2 should be done **before** merging the PR
 | --- | --- | --- |
 | `/api/health` says `unreachable: check SUPABASE_URL` or `rejected` | Typo, extra text or wrong project in the Vercel value | Fix the value in Vercel (it should be exactly `https://wcidjntfrwkgcfydgozy.supabase.co`), then Redeploy |
 | `/api/history` returns 503 "database is not configured" | Vercel env vars missing or deployed before they were added | Check step 2, then Vercel → Deployments → latest → **Redeploy** |
+| Cron job `ingest-health` fails / `/api/ingest` returns 503 | The API can't reach Supabase | Open `/api/health`; it names the bad setting |
 | Cron runs but `/api/ingest` returns 401 | The API can't verify the token (wrong project's key, or migration 2 not applied) | Check `SUPABASE_URL` points at `wcidjntfrwkgcfydgozy`; check the migration list |
 | Cron job fails with a timeout | NOAA very slow; the job waits up to 30 s | Usually transient; the next run catches up. Check `feed_cache.last_error` |
 | App shows "Old data" everywhere | Sources down, cache working as designed | Check NDBC/NOAA status pages; nothing to roll back |

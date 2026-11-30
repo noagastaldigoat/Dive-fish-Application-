@@ -1,10 +1,8 @@
-/**
- * Sign in / account. Deliberately plain: the design-system restyle will
- * move this onto the shared primitives (Screen, Card, Label, ...).
- */
+/** Sign in / account. Signing in is optional; every other screen works signed out. */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackIcon, Body, Card, Display, Label, Screen, Src, color, font, radius } from '../design';
 import { isValidEmail, useAuth } from '../lib/auth';
 
 function readLinkError(): string | null {
@@ -15,13 +13,7 @@ function readLinkError(): string | null {
 }
 const linkError = readLinkError();
 
-const palette = {
-  light: { bg: '#F4F7F8', card: '#FFFFFF', text: '#0E1E2A', muted: '#4A5B66', border: '#DCE4E8', accent: '#0A6E7C', onAccent: '#FFFFFF', danger: '#B3261E' },
-  dark: { bg: '#08161D', card: '#10232C', text: '#E6F1F5', muted: '#8FA6B1', border: '#1F3843', accent: '#4CC2E8', onAccent: '#08161D', danger: '#F2B8B5' },
-};
-
 export default function Account() {
-  const c = palette[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const { email: signedInAs, loading, sendLink, signOut } = useAuth();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
@@ -41,37 +33,31 @@ export default function Account() {
     }
   }
 
-  const input = [styles.input, { borderColor: c.border, color: c.text, backgroundColor: c.card }];
-  const button = (enabled: boolean) => [styles.button, { backgroundColor: c.accent, opacity: enabled ? 1 : 0.5 }];
+  const canSend = !busy && isValidEmail(email);
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.bg }]}>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        style={styles.back}
-      >
-        <Text style={{ color: c.accent, fontWeight: '600', fontSize: 16 }}>‹ Back</Text>
+    <Screen>
+      <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back}>
+        <BackIcon color={color.accent} />
+        <Text style={s.backText}>Back</Text>
       </Pressable>
-      <Text accessibilityRole="header" style={[styles.h1, { color: c.text }]}>
-        {signedInAs ? 'Your account' : 'Sign in'}
-      </Text>
+      <Display style={{ fontSize: 30, lineHeight: 33 }}>{signedInAs ? 'Your account' : 'Sign in'}</Display>
 
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <Card>
         {loading ? (
-          <ActivityIndicator />
+          <ActivityIndicator color={color.accent} />
         ) : signedInAs ? (
           <>
-            <Text style={{ color: c.muted }}>Signed in as</Text>
-            <Text style={[styles.strong, { color: c.text }]}>{signedInAs}</Text>
-            <Pressable accessibilityRole="button" disabled={busy} onPress={() => run(signOut)} style={button(!busy)}>
-              <Text style={[styles.buttonText, { color: c.onAccent }]}>Sign out</Text>
+            <Label>Signed in as</Label>
+            <Body style={s.strong}>{signedInAs}</Body>
+            <Pressable accessibilityRole="button" disabled={busy} onPress={() => run(signOut)} style={[s.secondary, busy && s.off]}>
+              <Text style={s.secondaryText}>Sign out</Text>
             </Pressable>
           </>
         ) : !sent ? (
           <>
-            <Text style={{ color: c.muted }}>We’ll email you a sign-in link. No password needed.</Text>
-            <Text nativeID="email-label" style={[styles.label, { color: c.text }]}>Email</Text>
+            <Body style={s.p}>We'll email you a sign-in link. No password needed.</Body>
+            <Text nativeID="email-label" style={s.fieldLabel}>Email</Text>
             <TextInput
               accessibilityLabelledBy="email-label"
               value={email}
@@ -81,53 +67,52 @@ export default function Account() {
               keyboardType="email-address"
               inputMode="email"
               placeholder="you@example.com"
-              placeholderTextColor={c.muted}
-              style={input}
+              placeholderTextColor={color.muted}
+              style={s.input}
             />
             <Pressable
               accessibilityRole="button"
-              disabled={busy || !isValidEmail(email)}
+              disabled={!canSend}
               onPress={() => run(async () => { await sendLink(email); setSent(true); })}
-              style={button(!busy && isValidEmail(email))}
+              style={[s.primary, !canSend && s.off]}
             >
-              <Text style={[styles.buttonText, { color: c.onAccent }]}>{busy ? 'Sending…' : 'Email me a sign-in link'}</Text>
+              <Text style={s.primaryText}>{busy ? 'Sending…' : 'Email me a sign-in link'}</Text>
             </Pressable>
           </>
         ) : (
           <>
-            <Text style={[styles.strong, { color: c.text }]}>Check your email</Text>
-            <Text style={{ color: c.muted }}>
-              We sent a link to {email.trim()}. Open it on this device and you’ll come back here signed in. It can take a minute; check spam if it doesn’t show up.
-            </Text>
-            <Pressable accessibilityRole="button" onPress={() => setSent(false)} style={styles.secondary}>
-              <Text style={{ color: c.accent, fontWeight: '600' }}>Use a different email</Text>
+            <Body style={s.strong}>Check your email</Body>
+            <Body style={s.p}>
+              We sent a link to {email.trim()}. Open it on this device and you'll come back here signed in. It can take a minute; check spam if it doesn't show up.
+            </Body>
+            <Pressable accessibilityRole="button" onPress={() => setSent(false)} style={s.secondary}>
+              <Text style={s.secondaryText}>Use a different email</Text>
             </Pressable>
           </>
         )}
         {error ? (
-          <Text accessibilityRole="alert" style={{ color: c.danger }}>
+          <Text accessibilityRole="alert" style={s.error}>
             {error}
           </Text>
         ) : null}
-      </View>
+      </Card>
 
-      <Text style={[styles.foot, { color: c.muted }]}>
-        Signing in is optional. Conditions work the same either way; your account will hold saved spots later.
-      </Text>
-    </View>
+      <Src style={{ textAlign: 'center' }}>Signing in is optional. Conditions work the same either way; your account will hold saved spots later.</Src>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 16, gap: 16, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  h1: { fontSize: 28, fontWeight: '700' },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 12 },
-  label: { fontWeight: '600', fontSize: 14 },
-  input: { borderWidth: 1, borderRadius: 10, minHeight: 48, paddingHorizontal: 12, fontSize: 17 },
-  button: { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontWeight: '700', fontSize: 16 },
-  secondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  strong: { fontSize: 17, fontWeight: '600' },
-  foot: { fontSize: 13, lineHeight: 18 },
+const s = StyleSheet.create({
+  back: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
+  backText: { fontFamily: font.bodySemi, fontSize: 16, color: color.accent },
+  p: { fontSize: 14, lineHeight: 21, color: color.inkSoft },
+  strong: { fontFamily: font.bodySemi, fontSize: 17 },
+  fieldLabel: { fontFamily: font.bodySemi, fontSize: 14, color: color.ink },
+  input: { height: 48, borderWidth: 1, borderColor: color.borderStrong, borderRadius: radius.input, paddingHorizontal: 14, fontFamily: font.body, fontSize: 16, color: color.ink, backgroundColor: color.card },
+  primary: { height: 48, borderRadius: radius.tile, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { fontFamily: font.bodyBold, fontSize: 16, color: '#FFFFFF' },
+  secondary: { height: 44, borderRadius: radius.tile, backgroundColor: color.accentTint, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { fontFamily: font.bodySemi, fontSize: 15, color: color.accentDark },
+  off: { opacity: 0.5 },
+  error: { fontFamily: font.bodySemi, fontSize: 14, color: color.danger },
 });

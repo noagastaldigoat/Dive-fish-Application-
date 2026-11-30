@@ -1,0 +1,73 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { BackLink, Body, Card, Chip, Display, Label, Screen, color, font } from '../design';
+
+const SOURCES = [
+  ['CDIP / NDBC wave buoys', "Measured swell every 30 min. Maui's own buoys, Pauwela (51205) and Lāna'i SW (51213), are offline right now, so we use the nearest working Oahu buoy and say so on screen."],
+  ['NOAA tides, Kahului (1615680)', 'Tide predictions and the measured water level. The only official station on Maui, so timing can differ along the coast.'],
+  ['Sun & moon', 'Sunrise, sunset and moon phase, calculated for each spot.'],
+  ['PacIOOS SWAN Maui', 'Swell forecast for each spot, about 500 m detail. Used for clarity when the spot’s own buoy is down.'],
+  ['NWS Honolulu', 'Hourly wind forecast with gusts for each spot. High Surf and other advisories are coming.'],
+  ['Wind stations', 'Measured wind and gusts from the station nearest each spot.'],
+  ['USGS stream gauges', 'Stream flow near each spot, turned into a runoff level and used in the clarity estimate. NWS rain gauges are coming.'],
+  ['Hui O Ka Wai Ola (coming)', 'Water-quality samples around Maui, used to tune the clarity estimate. Not live.'],
+] as const;
+
+export default function About() {
+  return (
+    <Screen>
+      <BackLink />
+      <Display style={{ fontSize: 30, lineHeight: 33 }}>Sources & safety</Display>
+
+      <Card>
+        <Label>Read this first</Label>
+        <Body style={s.p}>
+          This app is for planning. It pulls public data that can be late, wrong, or miss what's happening at your exact spot. It is not a guarantee that conditions are safe.
+        </Body>
+        <Body style={s.p}>Look at the water before you go in, dive with a buddy, and follow lifeguard and NWS warnings. If in doubt, don't go out.</Body>
+      </Card>
+
+      <Card>
+        <Label>How to read the labels</Label>
+        <Legend chip={<Chip tone="measured">● Measured</Chip>} text="Read by an instrument: buoy, wind station, stream or rain gauge." />
+        <Legend chip={<Chip tone="forecast">○ Forecast</Chip>} text="From a model or NWS forecaster. Tides are predictions too." />
+        <Legend chip={<Chip tone="estimate">Estimate</Chip>} text="Our own calculation, like water clarity. Always shows a confidence level." />
+        <Legend chip={<Chip tone="warn" icon="clock">9 h old</Chip>} text="A source is late or offline. We say so and show what we used instead." />
+      </Card>
+
+      <Card>
+        <Label>Where the data comes from</Label>
+        {SOURCES.map(([name, text]) => (
+          <View key={name} style={{ gap: 2 }}>
+            <Body style={{ fontFamily: font.bodySemi, fontSize: 14 }}>{name}</Body>
+            <Body style={s.p}>{text}</Body>
+          </View>
+        ))}
+      </Card>
+
+      <Card>
+        <Label>When data is missing</Label>
+        <Body style={s.p}>
+          If a source goes quiet, we show its last reading with its age, switch to the next best source, and lower our confidence. With no signal, the app shows the last saved data and the time it was saved.
+        </Body>
+      </Card>
+
+      <Card>
+        <Label>Not in this version</Label>
+        <Body style={s.p}>Currents, water temperature, other islands, and visibility reports from divers are planned for later.</Body>
+      </Card>
+    </Screen>
+  );
+}
+
+function Legend({ chip, text }: { chip: React.ReactNode; text: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+      <View style={{ width: 104 }}>{chip}</View>
+      <Text style={[s.p, { flex: 1, fontFamily: font.body }]}>{text}</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  p: { fontSize: 14, lineHeight: 21, color: color.inkSoft },
+});

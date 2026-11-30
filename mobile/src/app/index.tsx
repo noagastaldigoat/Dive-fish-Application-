@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { getConditions, getSpots, API_URL } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { shortWind } from '../components/LiveCards';
 import type { Activity, Spot, SpotConditions } from '../lib/types';
 import { dayTimeHST } from '../lib/format';
 import { CLARITY_RANGE, facing, nextTideShort, region, shortSwell, spotStatus } from '../lib/present';
@@ -189,7 +190,7 @@ function SpotCard({ spot, c, mode }: { spot: Spot; c?: SpotConditions; mode: Act
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <MiniStat label="Swell" value={c ? shortSwell(c.swell.primary ?? c.swell.significant) : '…'} />
-          <MiniStat label="Wind" value="Soon" muted />
+          <MiniStat label="Wind" value={c ? shortWind(c) : '…'} />
           <MiniStat label="Tide" value={c ? nextTideShort(c.tide.next) : '…'} />
         </View>
       </Pressable>

@@ -5,10 +5,10 @@ const SOURCES = [
   ['CDIP / NDBC wave buoys', "Measured swell every 30 min. Maui's own buoys, Pauwela (51205) and Lāna'i SW (51213), are offline right now, so we use the nearest working Oahu buoy and say so on screen."],
   ['NOAA tides, Kahului (1615680)', 'Tide predictions and the measured water level. The only official station on Maui, so timing can differ along the coast.'],
   ['Sun & moon', 'Sunrise, sunset and moon phase, calculated for each spot.'],
-  ['PacIOOS SWAN Maui (coming)', 'Swell forecast for each spot, about 500 m detail.'],
-  ['NWS Honolulu (coming)', 'Wind and surf forecasts, High Surf and other advisories.'],
-  ['Wind stations (coming)', 'Measured wind and gusts from the station nearest each spot.'],
-  ['USGS stream & NWS rain gauges (coming)', 'Runoff and rain, the main inputs to the clarity estimate.'],
+  ['PacIOOS SWAN Maui', 'Swell forecast for each spot, about 500 m detail. Used for clarity when the spot’s own buoy is down.'],
+  ['NWS Honolulu', 'Hourly wind forecast with gusts for each spot. High Surf and other advisories are coming.'],
+  ['Wind stations', 'Measured wind and gusts from the station nearest each spot.'],
+  ['USGS stream gauges', 'Stream flow near each spot, turned into a runoff level and used in the clarity estimate. NWS rain gauges are coming.'],
   ['Hui O Ka Wai Ola (coming)', 'Water-quality samples around Maui, used to tune the clarity estimate. Not live.'],
 ] as const;
 

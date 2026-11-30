@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { getConditions, type Loaded } from '../../lib/api';
+import { HistoryCard, RunoffCard, SwellForecast, WindCard } from '../../components/LiveCards';
 import type { Activity, ClarityEstimate, Reading, SpotConditions } from '../../lib/types';
 import { ageLabel, dayTimeHST, timeHST } from '../../lib/format';
 import { CLARITY_RANGE, facing, reasonEffect, shortTime, swellParts, usesBackupBuoy, type Effect } from '../../lib/present';
@@ -100,14 +101,18 @@ export default function SpotScreen() {
           {mode === 'dive' ? (
             <>
               <ClarityCard reading={c.clarity} />
+              <RunoffCard c={c} />
               <SwellCard c={c} title="Swell at this spot" />
-              <ComingCard />
+              <WindCard c={c} />
               <TideCard c={c} mode="dive" />
+              <HistoryCard spotId={c.spot.id} />
               <SunMoonCard c={c} />
+              <ComingCard />
             </>
           ) : (
             <>
               <TideCard c={c} mode="fish" />
+              <WindCard c={c} />
               <LightCard c={c} />
               <SwellCard c={c} title="Surf & swell" />
               <ComingCard />
@@ -214,6 +219,12 @@ function SwellCard({ c, title }: { c: SpotConditions; title: string }) {
           {usesBackupBuoy(c) ? ' · backup buoy on another island, only roughly matches this spot' : ''}
         </Src>
       )}
+      {(c.swell.forecast || c.swell.forecastHours?.length) ? (
+        <>
+          <Divider />
+          <SwellForecast c={c} />
+        </>
+      ) : null}
     </Card>
   );
 }
@@ -338,7 +349,7 @@ function ComingCard() {
     <Card style={{ borderStyle: 'dashed', borderColor: color.dashed, backgroundColor: 'transparent' }}>
       <CardHeader title="Coming next" chip={<Chip tone="forecast">In progress</Chip>} />
       <Body style={{ fontSize: 14, lineHeight: 20, color: color.inkSoft }}>
-        Wind (measured and forecast, with gusts), rain and stream runoff, the Maui swell forecast and the last 7 days.
+        NWS High Surf and other advisories, rain gauges, and dive reports from you.
       </Body>
     </Card>
   );
@@ -352,6 +363,15 @@ function SourcesCard({ c }: { c: SpotConditions }) {
   if (swell) rows.push({ name: swell.source.name, url: swell.source.url, status: swell.stale ? `${ageLabel(swell.ageHours).replace(' ago', ' old')} ⚠` : `${timeHST(swell.observedAt).toUpperCase()} ✓`, ok: !swell.stale });
   rows.push({ name: 'NOAA tides, Kahului', url: c.tide.source.url, status: c.tide.next.length ? 'predicted ✓' : 'unavailable ⚠', ok: c.tide.next.length > 0 });
   if (c.tide.now) rows.push({ name: 'NOAA water level, Kahului', url: c.tide.now.source.url, status: c.tide.now.stale ? `${ageLabel(c.tide.now.ageHours).replace(' ago', ' old')} ⚠` : `${timeHST(c.tide.now.observedAt).toUpperCase()} ✓`, ok: !c.tide.now.stale });
+  const add = (r: Reading<unknown> | null | undefined, name?: string) => {
+    if (!r || rows.some((x) => x.name === (name ?? r.source.name))) return;
+    const when = r.kind === 'forecast' ? 'forecast' : timeHST(r.observedAt).toUpperCase();
+    rows.push({ name: name ?? r.source.name, url: r.source.url, status: r.stale ? `${r.ageHours != null ? ageLabel(r.ageHours).replace(' ago', ' old') : 'out of date'} ⚠` : `${when} ✓`, ok: !r.stale });
+  };
+  add(c.swell.forecast);
+  add(c.wind?.measured);
+  add(c.wind?.forecast);
+  add(c.runoff?.reading);
   rows.push({ name: 'Sun & moon', url: c.sunMoon.source.url, status: 'calculated ✓', ok: true });
 
   return (

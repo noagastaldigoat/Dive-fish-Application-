@@ -6,8 +6,8 @@ import { Pressable } from 'react-native';
 
 const INPUTS = [
   { title: 'Swell hitting the spot', text: 'Height, period and direction, compared with which way the spot faces. Swell stirs up sand.', live: true },
-  { title: 'Rain & stream flow', text: 'Rain in the last 72 hours and nearby stream gauges. Brown water after storms is the biggest clarity killer.', live: false },
-  { title: 'Wind', text: 'Onshore wind chops the surface and pushes murky water in. Offshore wind usually helps.', live: false },
+  { title: 'Rain & stream flow', text: 'Stream gauges near the spot (rain gauges are coming). Brown water after storms is the biggest clarity killer.', live: true },
+  { title: 'Wind', text: 'Onshore wind chops the surface and pushes murky water in. Offshore wind usually helps.', live: true },
   { title: 'Spot history', text: 'How fast each spot usually clears, tuned with Hui O Ka Wai Ola water samples taken around Maui since 2016.', live: false },
 ];
 
@@ -45,7 +45,7 @@ export default function ClarityExplainer() {
             </View>
           </View>
         ))}
-        <Src>Today's estimate uses swell only, so its confidence is always Low.</Src>
+        <Src>Until we have spot history and diver reports, confidence stays Low.</Src>
       </Card>
 
       <Card>

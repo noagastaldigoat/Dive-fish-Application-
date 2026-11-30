@@ -26,6 +26,8 @@ export interface ReadingRow {
 }
 
 export interface Store {
+  /** Supabase host, for the health check (not secret). */
+  host?: string;
   getFeed(feed: string): Promise<FeedCacheRow | null>;
   /** Record a fetch attempt. Successful results also become last_good. */
   saveFeed(feed: string, result: FeedResult<unknown>): Promise<void>;
@@ -55,6 +57,7 @@ export function supabaseStore(url: string, key: string, fetchImpl: typeof fetch 
   }
 
   return {
+    host: new URL(url).host,
     async getFeed(feed) {
       const res = await call(`/feed_cache?feed=eq.${encodeURIComponent(feed)}&select=*`);
       const rows = (await res.json()) as FeedCacheRow[];
@@ -117,8 +120,12 @@ let configured: Store | null | undefined;
  */
 export function getStore(env: NodeJS.ProcessEnv = process.env): Store | null {
   if (configured !== undefined) return configured;
-  const url = env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY;
+  // Pasted dashboard values often carry spaces, newlines or quotes; a stray
+  // newline in a header value makes every request fail before it is sent.
+  const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, '') || undefined;
+  let url = clean(env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = clean(env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY);
+  if (url && !/^https?:\/\//.test(url)) url = `https://${url}`;
   configured = url && key ? supabaseStore(url, key) : null;
   return configured;
 }

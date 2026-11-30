@@ -101,3 +101,24 @@ export async function ingestHandler(
   const results = await Promise.all(jobs.map(async ([k, p]) => [k, (await p).status] as const));
   return json({ ranAt: now.toISOString(), feeds: Object.fromEntries(results) }, 200, noStore);
 }
+
+/**
+ * GET /api/health  ->  is the database reachable from this deployment?
+ * Says which part is wrong without revealing any secret.
+ */
+export async function healthHandler(store: Store | null = getStore()): Promise<Response> {
+  if (!store) return json({ database: 'not configured', hint: 'Set SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel, then redeploy.' }, 503, noStore);
+  try {
+    await store.getFeed('health:check');
+    return json({ database: 'ok', host: store.host }, 200, noStore);
+  } catch (e) {
+    const msg = (e as Error).message;
+    const m = /^Supabase (\d{3})/.exec(msg);
+    const database = m
+      ? m[1] === '401' || m[1] === '403'
+        ? `rejected (HTTP ${m[1]}): check SUPABASE_SECRET_KEY`
+        : `error (HTTP ${m[1]})`
+      : 'unreachable: check SUPABASE_URL';
+    return json({ database, host: store.host }, 503, noStore);
+  }
+}

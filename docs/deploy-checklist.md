@@ -31,6 +31,7 @@ Do these once, in this order. Steps 1-2 should be done **before** merging the PR
 
 - [ ] Vercel → Deployments: the `main` deployment is **Ready**.
 - [ ] If a migration was included: Supabase → Database → Migrations lists it, or the GitHub integration's check on the merge commit is green.
+- [ ] Open `/api/health`: it should say `"database":"ok"`.
 - [ ] Run the smoke test: `cd server && npm run smoke`. All lines should say `ok`.
 - [ ] Open the live app on a phone, pick a north and a south spot, and check that each reading has a source and time and that the outage banner (if any) makes sense.
 
@@ -45,6 +46,7 @@ Do these once, in this order. Steps 1-2 should be done **before** merging the PR
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
+| `/api/health` says `unreachable: check SUPABASE_URL` or `rejected` | Typo, extra text or wrong project in the Vercel value | Fix the value in Vercel (it should be exactly `https://wcidjntfrwkgcfydgozy.supabase.co`), then Redeploy |
 | `/api/history` returns 503 "database is not configured" | Vercel env vars missing or deployed before they were added | Check step 2, then Vercel → Deployments → latest → **Redeploy** |
 | Cron runs but `/api/ingest` returns 401 | The API can't verify the token (wrong project's key, or migration 2 not applied) | Check `SUPABASE_URL` points at `wcidjntfrwkgcfydgozy`; check the migration list |
 | Cron job fails with a timeout | NOAA very slow; the job waits up to 30 s | Usually transient; the next run catches up. Check `feed_cache.last_error` |

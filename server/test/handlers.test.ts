@@ -105,3 +105,18 @@ describe('/api/conditions', () => {
     expect((await conditionsHandler(req('/api/conditions?spot=nope'))).status).toBe(404);
   });
 });
+
+describe('/api/health', () => {
+  it('reports not configured, ok, rejected key and unreachable URL', async () => {
+    const { healthHandler } = await import('../lib/handlers.js');
+    expect((await (await healthHandler(null)).json()).database).toBe('not configured');
+    const store = memoryStore();
+    expect(await (await healthHandler(store)).json()).toMatchObject({ database: 'ok' });
+    store.getFeed = async () => { throw new Error('Supabase 401: Invalid API key'); };
+    expect((await (await healthHandler(store)).json()).database).toMatch(/rejected \(HTTP 401\)/);
+    store.getFeed = async () => { throw new TypeError('fetch failed'); };
+    const res = await healthHandler(store);
+    expect(res.status).toBe(503);
+    expect((await res.json()).database).toMatch(/unreachable/);
+  });
+});

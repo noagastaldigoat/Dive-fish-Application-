@@ -42,6 +42,11 @@ Do these once, in this order. Steps 1-2 should be done **before** merging the PR
 - [ ] `select feed, count(*), max(observed_at) from readings group by feed;` grows by about 2 rows per buoy per hour.
 - [ ] Supabase → Advisors → Security: no errors.
 
+## Ongoing
+
+- [ ] The **Production monitor** workflow (GitHub → Actions) runs hourly; GitHub emails the repo owner when it fails. Check that GitHub → Settings → Notifications → Actions has "Send notifications for failed workflows only" enabled.
+- [ ] Merge Dependabot PRs when CI is green (server and GitHub Actions only; update Expo with `npx expo install --fix`).
+
 ## If something goes wrong
 
 | Symptom | Likely cause | Fix |

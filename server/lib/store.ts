@@ -35,6 +35,8 @@ export interface Store {
   addReadings(rows: ReadingRow[]): Promise<void>;
   readings(feeds: string[], since: Date): Promise<ReadingRow[]>;
   verifyIngestToken(token: string): Promise<boolean>;
+  /** When the most recent fetch attempt for any feed happened (null if never). */
+  lastAttemptAt(): Promise<string | null>;
 }
 
 const TIMEOUT_MS = 2500;
@@ -102,6 +104,12 @@ export function supabaseStore(url: string, key: string, fetchImpl: typeof fetch 
           `&select=feed,observed_at,payload&order=observed_at.asc&limit=5000`,
       );
       return (await res.json()) as ReadingRow[];
+    },
+
+    async lastAttemptAt() {
+      const res = await call('/feed_cache?select=last_attempt_at&order=last_attempt_at.desc&limit=1');
+      const rows = (await res.json()) as { last_attempt_at: string }[];
+      return rows[0]?.last_attempt_at ?? null;
     },
 
     async verifyIngestToken(token) {

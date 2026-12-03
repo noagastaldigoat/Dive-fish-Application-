@@ -117,8 +117,16 @@ export async function ingestHandler(
 export async function healthHandler(store: Store | null = getStore()): Promise<Response> {
   if (!store) return json({ database: 'not configured', hint: 'Set SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel, then redeploy.' }, 503, noStore);
   try {
-    await store.getFeed('health:check');
-    return json({ database: 'ok', host: store.host }, 200, noStore);
+    const last = await store.lastAttemptAt();
+    const ageMin = last ? Math.round((Date.now() - Date.parse(last)) / 60_000) : null;
+    // Ingest runs every 15 min; two missed runs means the scheduler or the
+    // ingest endpoint is broken even though the database is reachable.
+    const ingest = ageMin === null ? 'never ran' : ageMin > 35 ? `stale (last run ${ageMin} min ago)` : 'ok';
+    return json(
+      { database: 'ok', host: store.host, ingest, lastIngestAt: last },
+      ingest === 'ok' ? 200 : 503,
+      noStore,
+    );
   } catch (e) {
     const msg = (e as Error).message;
     const m = /^Supabase (\d{3})/.exec(msg);

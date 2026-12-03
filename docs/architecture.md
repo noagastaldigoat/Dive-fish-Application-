@@ -74,6 +74,18 @@ Supabase's built-in email sender only delivers to members of the Supabase organi
 | Bad data | Check constraints on feed keys and statuses; parsers treat NOAA's "MM" as missing and never invent values. |
 | Abuse | Unauthenticated ingest calls cost one database lookup and get a 401. Public endpoints are cached at Vercel's CDN for 2 minutes. |
 
+## Monitoring
+
+Three layers, none needing a new account:
+
+| What | Catches | Where you see it |
+| --- | --- | --- |
+| `GET /api/health` | Database unreachable or wrong key; 15-min ingest stalled (no fetch for 35+ min) | Open the URL: `{"database":"ok","ingest":"ok"}` or what's wrong. Never shows a secret |
+| `ingest-health` pg_cron job (5 min after each ingest) | `/api/ingest` answered non-2xx (pg_net calls are async, so `ingest-feeds` itself always looks green) | Supabase → Integrations → Cron: red runs |
+| **Production monitor** GitHub Action, hourly | Anything the smoke test checks: health, spots, labelled conditions, 7-day history, ingest auth, 404s | GitHub emails the repo owner when a scheduled run fails |
+
+Plus CI on every PR, a "Live feeds" workflow that checks every parser against today's real NOAA/PacIOOS/NWS/USGS responses, and weekly Dependabot PRs for the server and GitHub Actions.
+
 ## Decision record: where the cache and history live
 
 **ADR-001 · Status: Proposed · Deciders: Martin**

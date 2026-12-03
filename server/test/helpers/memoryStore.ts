@@ -42,6 +42,11 @@ export function memoryStore(token = 'x'.repeat(64)) {
         .filter((r) => list.includes(r.feed) && r.observed_at >= since.toISOString())
         .sort((a, b) => a.observed_at.localeCompare(b.observed_at));
     },
+    async lastAttemptAt() {
+      guard();
+      const all = [...feeds.values()].map((f) => f.last_attempt_at).sort();
+      return all.at(-1) ?? null;
+    },
     async verifyIngestToken(t) {
       guard();
       return t === token;

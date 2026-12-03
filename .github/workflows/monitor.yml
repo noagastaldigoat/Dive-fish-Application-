@@ -1,0 +1,22 @@
+name: Production monitor
+# Hourly smoke test against the live site. A failed run makes GitHub email
+# the repo owner (default GitHub notification for failed scheduled
+# workflows), so outages and a stalled 15-min ingest get noticed without
+# signing up for another service.
+on:
+  schedule:
+    - cron: '10 * * * *' # :10 each hour, after the :05 ingest-health check
+  workflow_dispatch:
+concurrency: { group: production-monitor, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npm run smoke

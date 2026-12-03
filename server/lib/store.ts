@@ -26,6 +26,8 @@ export interface ReadingRow {
 }
 
 export interface Store {
+  /** Supabase host, for the health check (not secret). */
+  host?: string;
   getFeed(feed: string): Promise<FeedCacheRow | null>;
   /** Record a fetch attempt. Successful results also become last_good. */
   saveFeed(feed: string, result: FeedResult<unknown>): Promise<void>;
@@ -33,6 +35,8 @@ export interface Store {
   addReadings(rows: ReadingRow[]): Promise<void>;
   readings(feeds: string[], since: Date): Promise<ReadingRow[]>;
   verifyIngestToken(token: string): Promise<boolean>;
+  /** When the most recent fetch attempt for any feed happened (null if never). */
+  lastAttemptAt(): Promise<string | null>;
 }
 
 const TIMEOUT_MS = 2500;
@@ -55,6 +59,7 @@ export function supabaseStore(url: string, key: string, fetchImpl: typeof fetch 
   }
 
   return {
+    host: new URL(url).host,
     async getFeed(feed) {
       const res = await call(`/feed_cache?feed=eq.${encodeURIComponent(feed)}&select=*`);
       const rows = (await res.json()) as FeedCacheRow[];
@@ -101,6 +106,12 @@ export function supabaseStore(url: string, key: string, fetchImpl: typeof fetch 
       return (await res.json()) as ReadingRow[];
     },
 
+    async lastAttemptAt() {
+      const res = await call('/feed_cache?select=last_attempt_at&order=last_attempt_at.desc&limit=1');
+      const rows = (await res.json()) as { last_attempt_at: string }[];
+      return rows[0]?.last_attempt_at ?? null;
+    },
+
     async verifyIngestToken(token) {
       const res = await call('/rpc/verify_ingest_token', { method: 'POST', body: JSON.stringify({ token }) });
       return (await res.json()) === true;
@@ -117,8 +128,12 @@ let configured: Store | null | undefined;
  */
 export function getStore(env: NodeJS.ProcessEnv = process.env): Store | null {
   if (configured !== undefined) return configured;
-  const url = env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY;
+  // Pasted dashboard values often carry spaces, newlines or quotes; a stray
+  // newline in a header value makes every request fail before it is sent.
+  const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, '') || undefined;
+  let url = clean(env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = clean(env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY);
+  if (url && !/^https?:\/\//.test(url)) url = `https://${url}`;
   configured = url && key ? supabaseStore(url, key) : null;
   return configured;
 }

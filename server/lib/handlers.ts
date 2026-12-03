@@ -73,7 +73,15 @@ export async function ingestHandler(
 ): Promise<Response> {
   if (!store) return json({ error: 'Database not configured' }, 503, noStore);
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
-  const ok = token.length >= 32 && (await store.verifyIngestToken(token).catch(() => false));
+  if (token.length < 32) return json({ error: 'Unauthorized' }, 401, noStore);
+  let ok: boolean;
+  try {
+    ok = await store.verifyIngestToken(token);
+  } catch (e) {
+    // Fail closed, but say it's the database, not the token (see /api/health).
+    console.error('[ingest] token check failed:', (e as Error).message);
+    return json({ error: 'Database unreachable; see /api/health' }, 503, noStore);
+  }
   if (!ok) return json({ error: 'Unauthorized' }, 401, noStore);
 
   const now = new Date();
@@ -100,4 +108,33 @@ export async function ingestHandler(
   ];
   const results = await Promise.all(jobs.map(async ([k, p]) => [k, (await p).status] as const));
   return json({ ranAt: now.toISOString(), feeds: Object.fromEntries(results) }, 200, noStore);
+}
+
+/**
+ * GET /api/health  ->  is the database reachable from this deployment?
+ * Says which part is wrong without revealing any secret.
+ */
+export async function healthHandler(store: Store | null = getStore()): Promise<Response> {
+  if (!store) return json({ database: 'not configured', hint: 'Set SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel, then redeploy.' }, 503, noStore);
+  try {
+    const last = await store.lastAttemptAt();
+    const ageMin = last ? Math.round((Date.now() - Date.parse(last)) / 60_000) : null;
+    // Ingest runs every 15 min; two missed runs means the scheduler or the
+    // ingest endpoint is broken even though the database is reachable.
+    const ingest = ageMin === null ? 'never ran' : ageMin > 35 ? `stale (last run ${ageMin} min ago)` : 'ok';
+    return json(
+      { database: 'ok', host: store.host, ingest, lastIngestAt: last },
+      ingest === 'ok' ? 200 : 503,
+      noStore,
+    );
+  } catch (e) {
+    const msg = (e as Error).message;
+    const m = /^Supabase (\d{3})/.exec(msg);
+    const database = m
+      ? m[1] === '401' || m[1] === '403'
+        ? `rejected (HTTP ${m[1]}): check SUPABASE_SECRET_KEY`
+        : `error (HTTP ${m[1]})`
+      : 'unreachable: check SUPABASE_URL';
+    return json({ database, host: store.host }, 503, noStore);
+  }
 }

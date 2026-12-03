@@ -20,6 +20,9 @@ async function check(name: string, path: string, test: (status: number, body: an
   }
 }
 
+await check('database + 15-min ingest healthy', '/api/health', (s, b) =>
+  s === 200 ? null : b ? `database: ${b.database}; ingest: ${b.ingest ?? 'n/a'}` : `HTTP ${s}`,
+);
 await check('spots list', '/api/spots', (s, b) => (s !== 200 ? `HTTP ${s}` : b?.spots?.length ? null : 'no spots'));
 await check('conditions are labelled', '/api/conditions?spot=olowalu', (s, b) => {
   if (s !== 200) return `HTTP ${s}`;

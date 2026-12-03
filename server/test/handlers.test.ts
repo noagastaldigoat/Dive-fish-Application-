@@ -71,10 +71,13 @@ describe('/api/ingest', () => {
     expect(store.rows.size).toBe(13);
   });
 
-  it('fails closed if token verification errors', async () => {
+  it('fails closed with 503 (not 401) if the database is unreachable', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const store = memoryStore(TOKEN);
     store.fail(true);
-    expect((await ingestHandler(req('/api/ingest', `Bearer ${TOKEN}`), store, fakeFeeds)).status).toBe(401);
+    const res = await ingestHandler(req('/api/ingest', `Bearer ${TOKEN}`), store, fakeFeeds);
+    expect(res.status).toBe(503);
+    expect(store.feeds.size).toBe(0);
   });
 });
 
@@ -103,5 +106,29 @@ describe('/api/history', () => {
 describe('/api/conditions', () => {
   it('404s an unknown spot', async () => {
     expect((await conditionsHandler(req('/api/conditions?spot=nope'))).status).toBe(404);
+  });
+});
+
+describe('/api/health', () => {
+  it('reports not configured, ok, rejected key and unreachable URL', async () => {
+    const { healthHandler } = await import('../lib/handlers.js');
+    expect((await (await healthHandler(null)).json()).database).toBe('not configured');
+    const store = memoryStore();
+    // Reachable but ingest never ran: 503 so the monitor alerts.
+    let res = await healthHandler(store);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ database: 'ok', ingest: 'never ran' });
+    await store.saveFeed('buoy:1', { status: 'ok', data: 1, source: { name: '', url: '' }, fetchedAt: new Date().toISOString() });
+    res = await healthHandler(store);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ database: 'ok', ingest: 'ok' });
+    await store.saveFeed('buoy:1', { status: 'ok', data: 1, source: { name: '', url: '' }, fetchedAt: new Date(Date.now() - 3_600_000).toISOString() });
+    expect((await (await healthHandler(store)).json()).ingest).toMatch(/^stale \(last run 60 min ago\)/);
+    store.lastAttemptAt = async () => { throw new Error('Supabase 401: Invalid API key'); };
+    expect((await (await healthHandler(store)).json()).database).toMatch(/rejected \(HTTP 401\)/);
+    store.lastAttemptAt = async () => { throw new TypeError('fetch failed'); };
+    res = await healthHandler(store);
+    expect(res.status).toBe(503);
+    expect((await res.json()).database).toMatch(/unreachable/);
   });
 });

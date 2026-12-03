@@ -57,3 +57,12 @@ describe('Supabase REST store', () => {
     setStore(undefined);
   });
 });
+
+describe('env var hygiene', () => {
+  it('trims pasted whitespace, newlines and quotes, and adds https://', async () => {
+    setStore(undefined);
+    const s = getStore({ SUPABASE_URL: ' wcidjntfrwkgcfydgozy.supabase.co\n', SUPABASE_SECRET_KEY: '"sb_secret_abc"\n' });
+    expect(s!.host).toBe('wcidjntfrwkgcfydgozy.supabase.co');
+    setStore(undefined);
+  });
+});

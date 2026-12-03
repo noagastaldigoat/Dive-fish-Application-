@@ -37,3 +37,6 @@ $$;
 create schema if not exists net;
 create or replace function net.http_get(url text, headers jsonb default '{}', timeout_milliseconds int default 5000)
 returns bigint language sql as $$ select 1::bigint $$;
+create table if not exists net._http_response (
+  id bigserial primary key, status_code int, content text, error_msg text, created timestamptz not null default now()
+);

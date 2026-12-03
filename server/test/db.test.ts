@@ -30,7 +30,7 @@ describe.skipIf(!url)('Supabase migrations (real Postgres)', () => {
   beforeAll(async () => {
     db = new pg.Client({ connectionString: url });
     await db.connect();
-    await q('drop schema if exists public cascade; create schema public; drop schema if exists vault cascade; drop schema if exists cron cascade;');
+    await q('drop schema if exists public cascade; create schema public; drop schema if exists vault cascade; drop schema if exists cron cascade; drop schema if exists net cascade;');
     await q(readFileSync(new URL('tests/supabase-stubs.sql', root), 'utf8'));
     for (const m of migrations) await q(forPlainPostgres(readFileSync(new URL(`migrations/${m}`, root), 'utf8')));
   });
@@ -41,6 +41,7 @@ describe.skipIf(!url)('Supabase migrations (real Postgres)', () => {
     const jobs = await q('select jobname, schedule from cron.job order by jobname');
     expect(jobs.rows).toEqual([
       { jobname: 'ingest-feeds', schedule: '*/15 * * * *' },
+      { jobname: 'ingest-health', schedule: '5,20,35,50 * * * *' },
       { jobname: 'prune-readings', schedule: '17 13 * * *' },
     ]);
     const secrets = await q(`select decrypted_secret from vault.decrypted_secrets where name = 'ingest_token'`);
@@ -101,5 +102,20 @@ describe.skipIf(!url)('Supabase migrations (real Postgres)', () => {
     await q('rollback');
     expect(n.rows[0].n).toBe(1);
     expect(left.rows[0].n).toBe(1);
+  });
+
+  it('ingest_health fails loudly unless the latest ingest call was 2xx', async () => {
+    // Not in a transaction: each failing call would abort it.
+    try {
+      await q('delete from net._http_response');
+      await expect(q('select public.ingest_health()')).rejects.toThrow(/no \/api\/ingest response/);
+      await q(`insert into net._http_response(status_code, content) values (401, '{"error":"Unauthorized"}')`);
+      await expect(q('select public.ingest_health()')).rejects.toThrow(/HTTP 401/);
+      await q(`insert into net._http_response(status_code, content, created) values (200, '{}', now() + interval '1 second')`);
+      const ok = await q('select public.ingest_health() as r');
+      expect(ok.rows[0].r).toMatch(/^ok: HTTP 200/);
+    } finally {
+      await q('delete from net._http_response');
+    }
   });
 });

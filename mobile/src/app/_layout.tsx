@@ -1,23 +1,34 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useTheme } from '../lib/theme';
+import { useFonts } from 'expo-font';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { View } from 'react-native';
+import { color } from '../design';
 import { AuthProvider } from '../lib/auth';
 
 export default function RootLayout() {
-  const t = useTheme();
+  const [loaded, error] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
+  });
+  // Fall back to system fonts rather than block the app if fonts fail.
+  if (!loaded && !error) return <View style={{ flex: 1, backgroundColor: color.page }} />;
+
   return (
     <AuthProvider>
-      <StatusBar style="auto" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: t.card },
-          headerTintColor: t.text,
-          contentStyle: { backgroundColor: t.bg },
-        }}
-      >
-        <Stack.Screen name="index" options={{ title: 'Maui Dive & Fish' }} />
-        <Stack.Screen name="spot/[id]" options={{ title: '' }} />
-        <Stack.Screen name="account" options={{ headerShown: false }} />
+      <StatusBar style="dark" />
+      {/* Screens draw their own top bars, as in the mockups. */}
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page } }}>
+        <Stack.Screen name="index" options={{ title: 'Fish / Dive · Maui' }} />
+        <Stack.Screen name="spot/[id]" options={{ title: 'Spot' }} />
+        <Stack.Screen name="clarity" options={{ title: 'How we estimate clarity' }} />
+        <Stack.Screen name="about" options={{ title: 'Sources & safety' }} />
+        <Stack.Screen name="account" options={{ title: 'Account' }} />
       </Stack>
     </AuthProvider>
   );

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Spot, SpotConditions } from './types';
+import type { ClarityEstimate, Reading, Spot, SpotConditions } from './types';
 
 import { Platform } from 'react-native';
 
@@ -53,3 +53,16 @@ async function getWithOfflineCopy<T>(path: string): Promise<Loaded<T>> {
 export const getSpots = () => getWithOfflineCopy<{ spots: Spot[] }>('/api/spots');
 export const getConditions = (id: string) =>
   getWithOfflineCopy<SpotConditions>(`/api/conditions?spot=${encodeURIComponent(id)}`);
+
+/** One Hawaii day of the 7-day history (same shape as server/lib/history.ts). */
+export interface HistoryDay {
+  date: string; // YYYY-MM-DD, Hawaii
+  swell: Reading | null;
+  clarity: Reading<ClarityEstimate> | null;
+  waterTempF: number | null;
+  readingCount: number;
+  note?: string;
+}
+
+export const getHistory = (id: string) =>
+  getWithOfflineCopy<{ days: HistoryDay[] }>(`/api/history?spot=${encodeURIComponent(id)}`);

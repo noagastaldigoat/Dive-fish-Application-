@@ -100,7 +100,7 @@ export function Stat({ label, value, sub, align = 'left' }: { label: string; val
 
 /* ---------- Chips ---------- */
 
-export type ChipTone = 'measured' | 'forecast' | 'estimate' | 'warn' | 'ok';
+export type ChipTone = 'measured' | 'forecast' | 'estimate' | 'warn' | 'ok' | 'alert' | 'danger';
 
 const CHIP: Record<ChipTone, { bg: string; fg: string; dashed?: boolean }> = {
   measured: { bg: color.measuredBg, fg: color.measuredText },
@@ -108,6 +108,9 @@ const CHIP: Record<ChipTone, { bg: string; fg: string; dashed?: boolean }> = {
   forecast: { bg: color.forecastBg, fg: color.forecastText },
   estimate: { bg: color.estimateBg, fg: color.estimateText, dashed: true },
   warn: { bg: color.warnBg, fg: color.warnText },
+  // NWS watches/advisories (orange) and warnings (solid red).
+  alert: { bg: color.warnBg, fg: color.warnInk },
+  danger: { bg: color.danger, fg: color.onAccent },
 };
 
 export function Chip({ tone, children, icon, style }: { tone: ChipTone; children: ReactNode; icon?: 'clock'; style?: StyleProp<ViewStyle> }) {
@@ -164,15 +167,30 @@ export function StatusBanner({ title, children, linkText, href }: { title: strin
   );
 }
 
-/** Solid red "dangerous surf" style alert. */
-export function AlertBanner({ title, children, source }: { title: string; children: ReactNode; source?: string }) {
+/**
+ * Official alert banner. `danger` (solid red) for warnings, as in the
+ * "dangerous surf" mockup; `caution` (orange outline) for watches and
+ * advisories, so a Small Craft Advisory doesn't look like a Tsunami Warning.
+ */
+export function AlertBanner({
+  title,
+  children,
+  source,
+  tone = 'danger',
+}: {
+  title: string;
+  children: ReactNode;
+  source?: ReactNode;
+  tone?: 'danger' | 'caution';
+}) {
+  const fg = tone === 'danger' ? color.onAccent : color.warnInk;
   return (
-    <View accessibilityRole="alert" style={l.alertBanner}>
-      <WarnIcon color={color.onAccent} />
+    <View accessibilityRole="alert" style={[l.alertBanner, tone === 'caution' && l.alertCaution]}>
+      <WarnIcon color={fg} />
       <View style={{ flex: 1, gap: 4 }}>
-        <Body style={{ fontFamily: font.bodyBold, fontSize: 16, color: color.onAccent }}>{title}</Body>
-        <Body style={{ fontSize: 14, lineHeight: 20, color: color.onAccent }}>{children}</Body>
-        {source ? <Body style={{ fontSize: 12, color: color.onAccent, opacity: 0.9 }}>{source}</Body> : null}
+        <Body style={{ fontFamily: font.bodyBold, fontSize: 16, color: fg }}>{title}</Body>
+        <Body style={{ fontSize: 14, lineHeight: 20, color: fg }}>{children}</Body>
+        {source ? <Body style={{ fontSize: 12, lineHeight: 17, color: fg, opacity: tone === 'danger' ? 0.9 : 1 }}>{source}</Body> : null}
       </View>
     </View>
   );
@@ -255,6 +273,7 @@ export const l = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.chip, alignSelf: 'flex-start' },
   statusBanner: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: color.warnBg, borderWidth: 1.5, borderColor: color.warnBorder, borderRadius: radius.banner, padding: 14 },
   alertBanner: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: color.danger, borderRadius: radius.banner, padding: 14 },
+  alertCaution: { backgroundColor: color.warnBg, borderWidth: 1.5, borderColor: color.warnBorder },
   switch: { flexDirection: 'row', backgroundColor: color.track },
   switchLarge: { padding: 4, gap: 4, borderRadius: 14 },
   switchCompact: { padding: 3, gap: 2, borderRadius: 11 },

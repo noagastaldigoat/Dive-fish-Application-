@@ -10,6 +10,7 @@ import { parseSwanCsv, swanNow, swanUrl } from './feeds/swan.js';
 import { WIND_STATIONS, parseGridWind, parseLatestObservation, parseObservationList, parsePoint } from './feeds/nws.js';
 import { STREAM_GAUGES, flowUrl, parseFlow, runoffLevel } from './feeds/usgs.js';
 import { SPOTS } from './spots.js';
+import { parseAlerts } from './feeds/alerts.js';
 import { buildConditions } from './conditions.js';
 
 const geo = { accept: 'application/geo+json' };
@@ -36,6 +37,8 @@ export async function runFeedCheck(now = new Date()) {
       step(`nws obs ${id}${id === 'PHOG' ? '' : ' (info)'}`, `https://api.weather.gov/stations/${id}/observations?limit=12`, (raw) => parseObservationList(raw), geo),
     ),
     step('nws latest PHOG (info)', 'https://api.weather.gov/stations/PHOG/observations/latest', (raw) => parseLatestObservation(raw), geo),
+    step('nws alerts HI', 'https://api.weather.gov/alerts/active?area=HI', (raw) => parseAlerts(raw).map((a) => ({ event: a.event, headline: a.headline, summary: a.summary, ends: a.ends, zones: a.zones, polygons: a.polygons.length })), geo),
+    step('nws alerts PH', 'https://api.weather.gov/alerts/active?area=PH', (raw) => parseAlerts(raw).map((a) => ({ event: a.event, ends: a.ends, zones: a.zones })), geo),
     step('nws point olowalu', `https://api.weather.gov/points/${olo.lat.toFixed(4)},${olo.lon.toFixed(4)}`, (raw) => parsePoint(raw), geo),
     ...Object.keys(STREAM_GAUGES).map((id) =>
       step(`usgs ${id}`, flowUrl(id, now), (raw) => {
@@ -68,6 +71,8 @@ export async function runFeedCheck(now = new Date()) {
         runoff: c.runoff.reading?.display ?? c.runoff.note ?? null,
         clarity: c.clarity?.display ?? null,
         claritySource: c.clarity?.source.name ?? null,
+        alerts: c.alerts.items.map((a) => `${a.event} until ${a.ends}`),
+        alertsStatus: c.alerts.status,
         warnings: c.warnings,
       };
     }),

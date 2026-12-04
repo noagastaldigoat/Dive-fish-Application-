@@ -12,6 +12,7 @@ import { BUOYS, fetchBuoy } from './feeds/ndbc.js';
 import { fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
 import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
 import { STREAM_GAUGES, fetchStreamFlow } from './feeds/usgs.js';
+import { fetchAlerts } from './feeds/alerts.js';
 
 const headers = {
   'content-type': 'application/json; charset=utf-8',
@@ -62,6 +63,15 @@ export async function historyHandler(req: Request, store: Store | null = getStor
   }
 }
 
+interface IngestFeeds {
+  fetchBuoy: typeof fetchBuoy;
+  fetchTidePredictions: typeof fetchTidePredictions;
+  fetchWaterLevel: typeof fetchWaterLevel;
+  fetchStationWind: typeof fetchStationWind;
+  fetchStreamFlow: typeof fetchStreamFlow;
+  fetchAlerts?: typeof fetchAlerts;
+}
+
 /**
  * GET /api/ingest  (called every 15 min by pg_cron in Supabase)
  * Fetches every feed and stores it. Requires the Vault token as a Bearer.
@@ -69,7 +79,7 @@ export async function historyHandler(req: Request, store: Store | null = getStor
 export async function ingestHandler(
   req: Request,
   store: Store | null = getStore(),
-  feeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow },
+  feeds: IngestFeeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow, fetchAlerts },
 ): Promise<Response> {
   if (!store) return json({ error: 'Database not configured' }, 503, noStore);
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
@@ -104,6 +114,10 @@ export async function ingestHandler(
           cachedFeed(feedKey.stream(id), 0, () => feeds.fetchStreamFlow(id, now), t, { store, observedAt: (d) => d.latest.time }),
         ] as [string, Promise<{ status: string }>],
     ),
+    // Statewide alert list: keeps the last good copy warm for NWS outages.
+    ...(feeds.fetchAlerts
+      ? [[feedKey.alerts, cachedFeed(feedKey.alerts, 0, () => feeds.fetchAlerts!(now), t, { store })] as [string, Promise<{ status: string }>]]
+      : []),
     // SWAN and the NWS forecast are per-spot forecasts, fetched on demand and cached for an hour.
   ];
   const results = await Promise.all(jobs.map(async ([k, p]) => [k, (await p).status] as const));

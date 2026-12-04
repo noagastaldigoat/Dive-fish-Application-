@@ -67,6 +67,11 @@ export interface Spot {
   streamGaugeId?: string;
   /** True when that gauge is on a different stream (a rough rain proxy). */
   streamGaugeIsProxy?: boolean;
+  /**
+   * NWS zones whose alerts apply here: the shore zone (HIZ…), Maui County
+   * (HIC009) and the coastal waters off the spot (PHZ…).
+   */
+  alertZones: string[];
 }
 
 export interface TideEvent {
@@ -110,6 +115,38 @@ export interface RunoffSection {
   note?: string;
 }
 
+export type AlertLevel = 'warning' | 'watch' | 'advisory' | 'statement';
+
+/** One NWS watch, warning or advisory that applies to the spot. */
+export interface NwsAlert {
+  id: string;
+  /** "High Surf Advisory", "Flash Flood Warning", … */
+  event: string;
+  level: AlertLevel;
+  /** NWS/CAP severity: Extreme, Severe, Moderate, Minor, Unknown. */
+  severity: string;
+  /** "High surf advisory now in effect until 6 PM HST Saturday" */
+  headline: string;
+  /** The "WHAT" line: "For north facing shores, surf 14 to 18 feet." */
+  summary: string | null;
+  instruction: string | null;
+  /** Every area the alert covers, as NWS lists them. */
+  areas: string;
+  starts: string | null; // ISO UTC
+  ends: string | null; // ISO UTC
+  sentAt: string | null;
+  url: string;
+}
+
+export interface AlertsSection {
+  items: NwsAlert[];
+  /** ok = checked just now; cached = NWS down, showing the last check; unavailable = can't say. */
+  status: FeedStatus;
+  /** When the NWS alert list was last fetched successfully. */
+  checkedAt: string | null;
+  source: Source;
+}
+
 export interface SpotConditions {
   spot: Spot;
   generatedAt: string;
@@ -125,6 +162,8 @@ export interface SpotConditions {
   };
   wind: WindSection;
   runoff: RunoffSection;
+  /** NWS watches, warnings and advisories for this spot's zones. */
+  alerts: AlertsSection;
   tide: {
     now: Reading | null;
     next: TideEvent[];

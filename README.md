@@ -37,7 +37,9 @@ Fishing and diving conditions for Maui spots, in one place: water clarity (estim
 | Stream runoff | USGS Water Data API (new OGC API): Honokōhau 16620000, ʻĪao 16604500. Recent 48 h peak vs. the week's low flow → Normal / Above normal / High. | Measured flow, rule-of-thumb level |
 | Water clarity | This app's rule-of-thumb from swell vs. each spot's exposure, plus stream runoff where a gauge exists | Estimate, Low confidence |
 
-Not yet: NWS alerts, rainfall, the History screen in the app (the `/api/history` data is ready).
+| Watches, warnings and advisories (High Surf, Wind, Flood, Small Craft…) | NWS Honolulu (api.weather.gov/alerts) for each spot's shore zone, Maui County and the coastal waters off it. Checked every 5 min; if NWS can't be reached the app says so instead of showing "no alerts". | Official |
+
+Not yet: rainfall.
 
 ## Run it on your computer
 

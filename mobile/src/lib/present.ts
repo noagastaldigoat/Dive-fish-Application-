@@ -49,10 +49,16 @@ export function usesBackupBuoy(c: SpotConditions): boolean {
   return !!r && !r.source.name.includes(c.spot.buoyId);
 }
 
-export type SpotStatus = { tone: 'ok' | 'warn'; text: string };
+export type SpotStatus = { tone: 'ok' | 'warn' | 'alert' | 'danger'; text: string };
 
 /** The little status chip on each spot card. */
 export function spotStatus(c: SpotConditions): SpotStatus {
+  // An official alert outranks any data-freshness note.
+  const top = c.alerts?.items[0];
+  if (top) {
+    const more = c.alerts.items.length > 1 ? ` +${c.alerts.items.length - 1}` : '';
+    return { tone: top.level === 'warning' ? 'danger' : 'alert', text: `${top.event}${more}` };
+  }
   const r = c.swell.primary ?? c.swell.significant;
   if (!r) return { tone: 'warn', text: 'No buoy data' };
   if (r.stale) return { tone: 'warn', text: `Buoy ${ageLabel(r.ageHours).replace(' ago', '')} old` };

@@ -6,3 +6,7 @@
   because the build container can't reach those hosts. Values are made up.
   Replace them with captured responses when a machine with access runs
   `npx tsx scripts/capture-fixtures.ts`.
+- `nws-alerts-hi.json`, `nws-alerts-ph.json`: real NWS Honolulu alerts from
+  `api.weather.gov/alerts/active?area=HI` and `?area=PH` on 2026-12-04 (High
+  Surf Advisory, Small Craft Advisories), trimmed to the fields we use. The
+  Small Craft "WHAT" wind and seas text is illustrative.

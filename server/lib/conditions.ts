@@ -1,4 +1,4 @@
-import type { FeedResult, Reading, Spot, SpotConditions, TideEvent } from './types.js';
+import type { AlertsSection, FeedResult, Reading, Spot, SpotConditions, TideEvent } from './types.js';
 import { BUOY_STALE_HOURS, fetchBuoy, type BuoyObservation } from './feeds/ndbc.js';
 import { TIDE_STALE_HOURS, fetchTidePredictions, fetchWaterLevel, tideSource, type WaterLevel } from './feeds/tides.js';
 import { estimateClarity } from './clarity.js';
@@ -7,6 +7,7 @@ import { cachedFeed } from './cache.js';
 import { fetchSwan, swanNow, type SwanForecast } from './feeds/swan.js';
 import { fetchStationWind, fetchWindForecast, type WindForecast, type WindObservation } from './feeds/nws.js';
 import { fetchStreamFlow, runoffLevel, type StreamFlow } from './feeds/usgs.js';
+import { alertsForSpot, fetchAlerts, type ParsedAlert } from './feeds/alerts.js';
 import { buildRunoff, buildSwellForecast, buildWind, swanAsObservation, windStationsByDistance } from './sections.js';
 import { M_TO_FT, ageHours, degToCompass } from './util.js';
 
@@ -32,6 +33,8 @@ export interface Feeds {
   windForecast: (spot: Spot, now: Date) => Promise<FeedResult<WindForecast>>;
   /** Last week of USGS discharge for a stream gauge. */
   streamFlow: (id: string, now: Date) => Promise<FeedResult<StreamFlow>>;
+  /** Every active NWS alert for Hawaii (land and coastal waters). */
+  alerts: (now: Date) => Promise<FeedResult<ParsedAlert[]>>;
 }
 
 const observed = (d: { observedAt: string }) => d.observedAt;
@@ -45,6 +48,7 @@ export const feedKey = {
   wind: (stationId: string) => `wind:${stationId}`,
   windForecast: (spotId: string) => `windfc:${spotId}`,
   stream: (gaugeId: string) => `stream:${gaugeId}`,
+  alerts: 'alerts:hawaii',
 };
 
 export const liveFeeds: Feeds = {
@@ -59,6 +63,8 @@ export const liveFeeds: Feeds = {
     cachedFeed(feedKey.windForecast(spot.id), 60 * MIN, () => fetchWindForecast(spot.lat, spot.lon, now), now.getTime()),
   streamFlow: (id, now) =>
     cachedFeed(feedKey.stream(id), 30 * MIN, () => fetchStreamFlow(id, now), now.getTime(), { observedAt: (d) => d.latest.time }),
+  // Short TTL: a new warning should reach the app within minutes.
+  alerts: (now) => cachedFeed(feedKey.alerts, 5 * MIN, () => fetchAlerts(now), now.getTime()),
 };
 
 function waveReading(
@@ -91,7 +97,7 @@ function waveReading(
 }
 
 export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds = liveFeeds): Promise<SpotConditions> {
-  const [picked, tides, level, swan, station, windFc, stream] = await Promise.all([
+  const [picked, tides, level, swan, station, windFc, stream, alertFeed] = await Promise.all([
     pickBuoy(spot, now, feeds),
     feeds.tides(now),
     feeds.waterLevel(now),
@@ -99,6 +105,7 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
     pickWindStation(spot, now, feeds),
     feeds.windForecast(spot, now),
     spot.streamGaugeId ? feeds.streamFlow(spot.streamGaugeId, now) : Promise.resolve(null),
+    feeds.alerts(now),
   ]);
   const buoy = picked.feed;
   const warnings: string[] = [...picked.warnings];
@@ -118,6 +125,14 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
   };
   if (!swan.data) warnings.push('The swell forecast model is unavailable right now.');
   else if (!swell.forecast) warnings.push('The swell forecast model has not updated recently.');
+
+  // ---- NWS alerts --------------------------------------------------------
+  const alerts = buildAlerts(spot, alertFeed, now);
+  if (alerts.status === 'unavailable') {
+    warnings.push('NWS alerts could not be checked. Look at weather.gov/hfo for High Surf and other warnings before you go.');
+  } else if (alerts.status === 'cached') {
+    warnings.push('NWS alerts could not be refreshed; showing the last list we received.');
+  }
 
   // ---- Wind and runoff ---------------------------------------------------
   const wind = buildWind(spot, station.feed, windFc, now, station.id);
@@ -207,12 +222,27 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
     tide: { now: tideNow, next, source: tideSource(), status: tides.status },
     wind: wind.section,
     runoff,
+    alerts,
     sunMoon: {
       ...sunMoon(spot.lat, spot.lon, now),
       source: { name: 'Calculated (astronomical)', url: 'https://github.com/mourner/suncalc' },
     },
     warnings,
     disclaimer: DISCLAIMER,
+  };
+}
+
+/**
+ * Never says "no alerts" unless the list was actually fetched: if NWS is
+ * down and we have nothing, status is unavailable and the app says so.
+ */
+export function buildAlerts(spot: Spot, feed: FeedResult<ParsedAlert[]>, now: Date): AlertsSection {
+  if (!feed.data) return { items: [], status: 'unavailable', checkedAt: null, source: feed.source };
+  return {
+    items: alertsForSpot(feed.data, spot, now),
+    status: feed.status,
+    checkedAt: feed.fetchedAt,
+    source: feed.source,
   };
 }
 

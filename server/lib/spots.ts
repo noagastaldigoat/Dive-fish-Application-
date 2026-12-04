@@ -19,6 +19,15 @@ const SOUTH_BACKUPS = ['51211']; // Pearl Harbor entrance (south swell)
 // borrow Honokōhau (same West Maui mountains, same storms) as a rain proxy.
 // South Maui gulches aren't gauged at all and run only after big storms.
 
+// NWS alert zones (checked against api.weather.gov/zones?point= on 2026-12-04,
+// 1-2 km inland and offshore of each entry point):
+//   HIZ017 Maui Windward West   HIZ018 Maui Leeward West   HIZ045 Maui Central Valley North
+//   HIZ049 South Maui/Upcountry HIC009 Maui County
+//   PHZ117 Maui County Windward Waters  PHZ118 Maui County Leeward Waters
+//   PHZ120 Pailolo Channel  PHZ121 Alenuihaha Channel
+// Molokini is offshore (PHZ118 only); it also takes South Maui's shore zone,
+// since a south swell big enough for a surf advisory there reaches the crater.
+
 export const SPOTS: Spot[] = [
   {
     id: 'olowalu',
@@ -30,6 +39,7 @@ export const SPOTS: Spot[] = [
     buoyId: '51213',
     backupBuoyIds: SOUTH_BACKUPS,
     exposure: { from: 170, to: 270 },
+    alertZones: ['HIZ018', 'HIC009', 'PHZ118'],
     streamGaugeId: '16620000',
     streamGaugeIsProxy: true,
     notes: 'Shallow reef; clouds up fast after rain in the valley. Swell from the Lanai buoy is a proxy.',
@@ -44,6 +54,7 @@ export const SPOTS: Spot[] = [
     buoyId: '51205',
     backupBuoyIds: NORTH_BACKUPS,
     exposure: { from: 280, to: 20 },
+    alertZones: ['HIZ017', 'HIC009', 'PHZ118', 'PHZ120'],
     streamGaugeId: '16620000',
     streamGaugeIsProxy: true,
     notes: 'Best in summer. Any NW swell turns it murky and dangerous.',
@@ -58,6 +69,7 @@ export const SPOTS: Spot[] = [
     buoyId: '51213',
     backupBuoyIds: SOUTH_BACKUPS,
     exposure: { from: 160, to: 280 },
+    alertZones: ['HIZ049', 'HIC009', 'PHZ118'],
   },
   {
     id: 'ahihi',
@@ -69,6 +81,7 @@ export const SPOTS: Spot[] = [
     buoyId: '51213',
     backupBuoyIds: SOUTH_BACKUPS,
     exposure: { from: 150, to: 270 },
+    alertZones: ['HIZ049', 'HIC009', 'PHZ121', 'PHZ118'],
     notes: 'Natural Area Reserve: no fishing or taking of marine life.',
   },
   {
@@ -81,6 +94,7 @@ export const SPOTS: Spot[] = [
     buoyId: '51213',
     backupBuoyIds: SOUTH_BACKUPS,
     exposure: { from: 120, to: 300 },
+    alertZones: ['HIZ049', 'HIC009', 'PHZ118'],
     notes: 'Boat access only. Marine Life Conservation District.',
   },
   {
@@ -93,6 +107,7 @@ export const SPOTS: Spot[] = [
     buoyId: '51205',
     backupBuoyIds: NORTH_BACKUPS,
     exposure: { from: 300, to: 90 },
+    alertZones: ['HIZ045', 'HIC009', 'PHZ117'],
     streamGaugeId: '16604500',
     streamGaugeIsProxy: true,
   },
@@ -106,6 +121,7 @@ export const SPOTS: Spot[] = [
     buoyId: '51205',
     backupBuoyIds: NORTH_BACKUPS,
     exposure: { from: 315, to: 45 },
+    alertZones: ['HIZ045', 'HIC009', 'PHZ117'],
     streamGaugeId: '16604500',
   },
 ];

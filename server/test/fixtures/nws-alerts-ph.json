@@ -1,0 +1,101 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "sca1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "id": "urn:oid:sca-1",
+    "areaDesc": "Kauai Northwest Waters; Kauai Windward Waters; Oahu Windward Waters; Kaiwi Channel; Maui County Windward Waters; Maalaea Bay; Pailolo Channel; Alenuihaha Channel; Big Island Leeward Waters; Big Island Southeast Waters",
+    "geocode": {
+     "UGC": [
+      "PHZ110",
+      "PHZ111",
+      "PHZ114",
+      "PHZ116",
+      "PHZ117",
+      "PHZ119",
+      "PHZ120",
+      "PHZ121",
+      "PHZ123",
+      "PHZ124"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/forecast/PHZ110",
+     "https://api.weather.gov/zones/forecast/PHZ111",
+     "https://api.weather.gov/zones/forecast/PHZ114",
+     "https://api.weather.gov/zones/forecast/PHZ116",
+     "https://api.weather.gov/zones/forecast/PHZ117",
+     "https://api.weather.gov/zones/forecast/PHZ119",
+     "https://api.weather.gov/zones/forecast/PHZ120",
+     "https://api.weather.gov/zones/forecast/PHZ121",
+     "https://api.weather.gov/zones/forecast/PHZ123",
+     "https://api.weather.gov/zones/forecast/PHZ124"
+    ],
+    "sent": "2026-12-04T03:42:00-10:00",
+    "effective": "2026-12-04T03:42:00-10:00",
+    "onset": "2026-12-04T03:42:00-10:00",
+    "expires": "2026-12-04T17:00:00-10:00",
+    "ends": "2026-12-05T18:00:00-10:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "severity": "Minor",
+    "certainty": "Likely",
+    "urgency": "Expected",
+    "event": "Small Craft Advisory",
+    "headline": "Small Craft Advisory issued December 4 at 3:42AM HST until December 5 at 6:00PM HST by NWS Honolulu HI",
+    "description": "* WHAT...East winds 15 to 25 knots with seas 7 to 10 feet.\n\n* WHERE...Kauai Northwest Waters; Kauai Windward Waters; Oahu Windward Waters; Kaiwi Channel; Maui County Windward Waters; Maalaea Bay; Pailolo Channel; Alenuihaha Channel; Big Island Leeward Waters; Big Island Southeast Waters.\n",
+    "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+    "parameters": {
+     "NWSheadline": [
+      "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 6 PM HST SATURDAY"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sca2",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "id": "urn:oid:sca-2",
+    "areaDesc": "Kauai Leeward Waters; Kauai Channel; Oahu Leeward Waters; Big Island Windward Waters",
+    "geocode": {
+     "UGC": [
+      "PHZ112",
+      "PHZ113",
+      "PHZ115",
+      "PHZ122"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/forecast/PHZ112",
+     "https://api.weather.gov/zones/forecast/PHZ113",
+     "https://api.weather.gov/zones/forecast/PHZ115",
+     "https://api.weather.gov/zones/forecast/PHZ122"
+    ],
+    "sent": "2026-12-04T03:42:00-10:00",
+    "effective": "2026-12-04T03:42:00-10:00",
+    "onset": "2026-12-05T06:00:00-10:00",
+    "expires": "2026-12-04T17:00:00-10:00",
+    "ends": "2026-12-05T18:00:00-10:00",
+    "status": "Actual",
+    "messageType": "Alert",
+    "severity": "Minor",
+    "certainty": "Likely",
+    "urgency": "Expected",
+    "event": "Small Craft Advisory",
+    "headline": "Small Craft Advisory issued December 4 at 3:42AM HST until December 5 at 6:00PM HST by NWS Honolulu HI",
+    "description": "* WHAT...East winds 15 to 25 knots with seas 7 to 10 feet.\n\n* WHERE...Kauai Leeward Waters; Kauai Channel; Oahu Leeward Waters; Big Island Windward Waters.\n",
+    "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+    "parameters": {
+     "NWSheadline": [
+      "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 6 PM HST SATURDAY"
+     ]
+    }
+   }
+  }
+ ]
+}

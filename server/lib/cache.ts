@@ -24,6 +24,8 @@ interface Entry {
 }
 
 const fresh = new Map<string, Entry>();
+/** Fetches in progress, so concurrent requests for one feed share a single call. */
+const inflight = new Map<string, Promise<FeedResult<unknown>>>();
 const lastGood = new Map<string, FeedResult<unknown>>();
 
 export interface CacheOptions<T> {
@@ -43,6 +45,26 @@ export async function cachedFeed<T>(
   load: () => Promise<FeedResult<T>>,
   now = Date.now(),
   opts: CacheOptions<T> = {},
+): Promise<FeedResult<T>> {
+  // Seven spots are often built at once and share statewide feeds (alerts,
+  // tides, backup buoys): one upstream request instead of seven. TTL 0
+  // callers (ingest) always fetch their own.
+  if (ttlMs > 0) {
+    const pending = inflight.get(key);
+    if (pending) return pending as Promise<FeedResult<T>>;
+    const p = readThrough(key, ttlMs, load, now, opts).finally(() => inflight.delete(key));
+    inflight.set(key, p as Promise<FeedResult<unknown>>);
+    return p;
+  }
+  return readThrough(key, ttlMs, load, now, opts);
+}
+
+async function readThrough<T>(
+  key: string,
+  ttlMs: number,
+  load: () => Promise<FeedResult<T>>,
+  now: number,
+  opts: CacheOptions<T>,
 ): Promise<FeedResult<T>> {
   const hit = fresh.get(key);
   if (hit && now - hit.storedAt < ttlMs) return hit.result as FeedResult<T>;
@@ -82,6 +104,7 @@ async function persist<T>(store: Store, key: string, result: FeedResult<T>, obse
 }
 
 export function clearCache() {
+  inflight.clear();
   fresh.clear();
   lastGood.clear();
 }

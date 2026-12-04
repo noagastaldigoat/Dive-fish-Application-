@@ -6,7 +6,7 @@ const SOURCES = [
   ['NOAA tides, Kahului (1615680)', 'Tide predictions and the measured water level. The only official station on Maui, so timing can differ along the coast.'],
   ['Sun & moon', 'Sunrise, sunset and moon phase, calculated for each spot.'],
   ['PacIOOS SWAN Maui', 'Swell forecast for each spot, about 500 m detail. Used for clarity when the spot’s own buoy is down.'],
-  ['NWS Honolulu', 'Hourly wind forecast with gusts for each spot. High Surf and other advisories are coming.'],
+  ['NWS Honolulu', 'Hourly wind forecast with gusts for each spot, and the official High Surf, Wind, Flood and Small Craft watches, warnings and advisories for each spot\'s shore and coastal waters.'],
   ['Wind stations', 'Measured wind and gusts from the station nearest each spot.'],
   ['USGS stream gauges', 'Stream flow near each spot, turned into a runoff level and used in the clarity estimate. NWS rain gauges are coming.'],
   ['Hui O Ka Wai Ola (coming)', 'Water-quality samples around Maui, used to tune the clarity estimate. Not live.'],

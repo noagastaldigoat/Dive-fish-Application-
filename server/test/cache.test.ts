@@ -74,3 +74,18 @@ describe('cache with Supabase store', () => {
     expect(store.rows.size).toBe(1);
   });
 });
+
+describe('concurrent requests', () => {
+  it('share one upstream fetch per feed', async () => {
+    clearCache();
+    let calls = 0;
+    const load = async () => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 10));
+      return { status: 'ok' as const, data: 1, source: { name: 's', url: '' }, fetchedAt: '' };
+    };
+    const results = await Promise.all(Array.from({ length: 7 }, () => cachedFeed('alerts:hawaii', 60_000, load, Date.now(), { store: null })));
+    expect(calls).toBe(1);
+    expect(results.every((r) => r.data === 1)).toBe(true);
+  });
+});

@@ -13,6 +13,7 @@ import { parseHiLo, parseLatestLevel, tideSource } from './feeds/tides.js';
 import { parseSwanCsv, swanSource } from './feeds/swan.js';
 import { gridSource, parseGridWind, parseLatestObservation, stationSource } from './feeds/nws.js';
 import { gaugeSource, parseFlow } from './feeds/usgs.js';
+import { alertsSource, parseAlerts } from './feeds/alerts.js';
 import type { Source } from './types.js';
 
 // The SWAN, NWS and USGS samples are hand-built (see test/fixtures/README.md),
@@ -58,5 +59,12 @@ export const fixtureFeeds: Feeds = {
   async streamFlow(id, now) {
     const flow = parseFlow(read('usgs-flow.sample.json'), SAMPLE_NOW);
     return { status: 'stale', data: flow, source: sample(gaugeSource(id)), fetchedAt: now.toISOString() };
+  },
+  async alerts(now) {
+    // Real High Surf + Small Craft advisories from 2026-12-04, with their end
+    // moved into the future so the demo always shows them.
+    const later = new Date(now.getTime() + 24 * 3_600_000).toISOString();
+    const data = [...parseAlerts(read('nws-alerts-hi.json')), ...parseAlerts(read('nws-alerts-ph.json'))].map((a) => ({ ...a, ends: later }));
+    return { status: 'ok', data, source: sample(alertsSource()), fetchedAt: now.toISOString() };
   },
 };

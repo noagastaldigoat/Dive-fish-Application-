@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, RefreshControl, StyleSheet, Text, View } fr
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { getConditions, type Loaded } from '../../lib/api';
 import { HistoryCard, RunoffCard, SwellForecast, WindCard } from '../../components/LiveCards';
+import { NwsAlerts, alertsSourceRow } from '../../components/NwsAlerts';
 import type { Activity, ClarityEstimate, Reading, SpotConditions } from '../../lib/types';
 import { ageLabel, dayTimeHST, timeHST } from '../../lib/format';
 import { CLARITY_RANGE, facing, reasonEffect, shortTime, swellParts, usesBackupBuoy, type Effect } from '../../lib/present';
@@ -86,6 +87,8 @@ export default function SpotScreen() {
               </View>
             )}
           </View>
+
+          <NwsAlerts alerts={c.alerts} />
 
           {state.offline && (
             <StatusBanner title="No connection">
@@ -349,7 +352,7 @@ function ComingCard() {
     <Card style={{ borderStyle: 'dashed', borderColor: color.dashed, backgroundColor: 'transparent' }}>
       <CardHeader title="Coming next" chip={<Chip tone="forecast">In progress</Chip>} />
       <Body style={{ fontSize: 14, lineHeight: 20, color: color.inkSoft }}>
-        NWS High Surf and other advisories, rain gauges, and dive reports from you.
+        Rain gauges, and dive reports from you.
       </Body>
     </Card>
   );
@@ -372,6 +375,8 @@ function SourcesCard({ c }: { c: SpotConditions }) {
   add(c.wind?.measured);
   add(c.wind?.forecast);
   add(c.runoff?.reading);
+  const alertRow = alertsSourceRow(c.alerts);
+  if (alertRow) rows.push(alertRow);
   rows.push({ name: 'Sun & moon', url: c.sunMoon.source.url, status: 'calculated ✓', ok: true });
 
   return (

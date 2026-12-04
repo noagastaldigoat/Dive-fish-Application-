@@ -122,4 +122,8 @@ All of it runs on every pull request in GitHub Actions. Deploy steps are in [dep
 
 ## Not built yet
 
-Wind with gusts (NWS + stations), USGS rain/runoff into the clarity estimate, PacIOOS SWAN swell forecast, NWS alerts, and the History screen in the app (the API is ready for it; the design is the `/mockups/history.html` mockup).
+Rain gauges, user dive reports, and calibrating the clarity estimate.
+
+## NWS alerts
+
+`server/lib/feeds/alerts.ts` fetches every active Hawaii alert in two calls (`/alerts/active?area=HI` for land zones and counties, `?area=PH` for coastal waters), cached 5 minutes and refreshed by the 15-minute ingest so the last good list survives an NWS outage. Each spot lists its NWS zones in `spots.ts` (`alertZones`: shore zone, Maui County HIC009, nearby marine zones). We match by zone rather than `?point=` because several spot entry points sit just offshore in a marine zone, and a point query there misses the High Surf Advisory issued for the shore next to it. Alerts with a polygon (Flash Flood Warnings) match only spots inside or within 3 km of it. If the list can't be fetched and there is no cached copy, the spot page says "NWS alerts could not be checked" and links to weather.gov/hfo; it never shows "no alerts" it didn't verify.

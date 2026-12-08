@@ -63,6 +63,8 @@ describe('/api/ingest', () => {
     expect(body.feeds['buoy:51205']).toBe('ok');
     expect(body.feeds['buoy:51213']).toBe('unavailable');
     expect(body.feeds['tides:kahului']).toBe('ok');
+    expect(body.feeds['tides:TPT2799']).toBe('ok');
+    expect(body.feeds['tides:1615202']).toBe('ok');
     expect(store.feeds.get('buoy:51213')).toMatchObject({ last_status: 'unavailable', last_error: 'HTTP 404' });
     expect(body.feeds['wind:PHOG']).toBe('ok');
     expect(body.feeds['wind:P36']).toBe('unavailable');

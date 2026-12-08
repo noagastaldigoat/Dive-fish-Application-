@@ -2,10 +2,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BackLink, Body, Card, Chip, Display, Label, Screen, color, font } from '../design';
 
 const SOURCES = [
-  ['CDIP / NDBC wave buoys', "Measured swell every 30 min. Maui's own buoys, Pauwela (51205) and Lāna'i SW (51213), are offline right now, so we use the nearest working Oahu buoy and say so on screen."],
-  ['NOAA tides, Kahului (1615680)', 'Tide predictions and the measured water level. The only official station on Maui, so timing can differ along the coast.'],
+  ['CDIP / NDBC wave buoys', "Measured swell every 30 min. Maui's own buoys, Pauwela (51205) and Lāna'i SW (51213), are offline right now, so each spot leads with the wave model below and shows the nearest working Oahu buoy for reference only."],
+  ['NOAA tides', 'High and low tide predictions from the NOAA station closest to each spot: Lahaina for West Maui, Mākena for South Maui, Kahului Harbor for the north shore. Measured water level comes from Kahului, the only tide gauge on Maui.'],
+  ['NWS surf forecast', 'The official surf height forecast for each shore of Maui (north, west, south, east), issued twice a day. Face height on exposed shores, the number lifeguards and locals use.'],
   ['Sun & moon', 'Sunrise, sunset and moon phase, calculated for each spot.'],
-  ['PacIOOS SWAN Maui', 'Swell forecast for each spot, about 500 m detail. Used for clarity when the spot’s own buoy is down.'],
+  ['PacIOOS SWAN Maui', 'Wave model for each spot, about 500 m detail: the swell actually reaching that bay. Used for clarity while the Maui buoys are down.'],
   ['NWS Honolulu', 'Hourly wind forecast with gusts for each spot, and the official High Surf, Wind, Flood and Small Craft watches, warnings and advisories for each spot\'s shore and coastal waters.'],
   ['Wind stations', 'Measured wind and gusts from the station nearest each spot.'],
   ['USGS stream gauges', 'Stream flow near each spot, turned into a runoff level and used in the clarity estimate. NWS rain gauges are coming.'],
@@ -16,7 +17,7 @@ export default function About() {
   return (
     <Screen>
       <BackLink />
-      <Display style={{ fontSize: 30, lineHeight: 33 }}>Sources & safety</Display>
+      <Display heading style={{ fontSize: 30, lineHeight: 33 }}>Sources & safety</Display>
 
       <Card>
         <Label>Read this first</Label>

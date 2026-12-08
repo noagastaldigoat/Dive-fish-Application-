@@ -1,3 +1,4 @@
+export {};
 /**
  * Phase 7 reality check: what the live app says vs the raw public sources,
  * fetched independently at the same moment.  npx tsx scripts/reality-check.ts

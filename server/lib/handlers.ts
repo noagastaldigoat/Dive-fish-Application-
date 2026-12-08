@@ -9,7 +9,8 @@ import { getStore, type Store } from './store.js';
 import { historyFeeds, summarizeHistory } from './history.js';
 import { cachedFeed } from './cache.js';
 import { BUOYS, fetchBuoy } from './feeds/ndbc.js';
-import { fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
+import { fetchSurf } from './feeds/surf.js';
+import { TIDE_STATIONS, fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
 import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
 import { STREAM_GAUGES, fetchStreamFlow } from './feeds/usgs.js';
 import { fetchAlerts } from './feeds/alerts.js';
@@ -70,6 +71,7 @@ interface IngestFeeds {
   fetchStationWind: typeof fetchStationWind;
   fetchStreamFlow: typeof fetchStreamFlow;
   fetchAlerts?: typeof fetchAlerts;
+  fetchSurf?: typeof fetchSurf;
 }
 
 /**
@@ -79,7 +81,7 @@ interface IngestFeeds {
 export async function ingestHandler(
   req: Request,
   store: Store | null = getStore(),
-  feeds: IngestFeeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow, fetchAlerts },
+  feeds: IngestFeeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow, fetchAlerts, fetchSurf },
 ): Promise<Response> {
   if (!store) return json({ error: 'Database not configured' }, 503, noStore);
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
@@ -102,7 +104,9 @@ export async function ingestHandler(
     ...Object.keys(BUOYS).map(
       (id) => [feedKey.buoy(id), cachedFeed(feedKey.buoy(id), 0, () => feeds.fetchBuoy(id, now), t, { store, observedAt: observed })] as [string, Promise<{ status: string }>],
     ),
-    [feedKey.tides, cachedFeed(feedKey.tides, 0, () => feeds.fetchTidePredictions(now), t, { store })],
+    ...Object.keys(TIDE_STATIONS).map(
+      (id) => [feedKey.tides(id), cachedFeed(feedKey.tides(id), 0, () => feeds.fetchTidePredictions(now, id), t, { store })] as [string, Promise<{ status: string }>],
+    ),
     [feedKey.level, cachedFeed(feedKey.level, 0, () => feeds.fetchWaterLevel(now), t, { store, observedAt: observed })],
     ...Object.keys(WIND_STATIONS).map(
       (id) => [feedKey.wind(id), cachedFeed(feedKey.wind(id), 0, () => feeds.fetchStationWind(id, now), t, { store, observedAt: observed })] as [string, Promise<{ status: string }>],
@@ -117,6 +121,9 @@ export async function ingestHandler(
     // Statewide alert list: keeps the last good copy warm for NWS outages.
     ...(feeds.fetchAlerts
       ? [[feedKey.alerts, cachedFeed(feedKey.alerts, 0, () => feeds.fetchAlerts!(now), t, { store })] as [string, Promise<{ status: string }>]]
+      : []),
+    ...(feeds.fetchSurf
+      ? [[feedKey.surf, cachedFeed(feedKey.surf, 0, () => feeds.fetchSurf!(now), t, { store })] as [string, Promise<{ status: string }>]]
       : []),
     // SWAN and the NWS forecast are per-spot forecasts, fetched on demand and cached for an hour.
   ];

@@ -1,11 +1,11 @@
 name: Reality check
 # Phase 7: compares what the live app shows with the raw public sources,
 # fetched at the same moment. Informational; read the job log.
+# Run it from the Actions tab ("Run workflow") during field checks.
 on:
-  push:
-    branches: ['claude/project-thread-3dk8ay']
-    paths: ['server/scripts/reality-check.ts', '.github/workflows/reality-check.yml']
   workflow_dispatch:
+  pull_request:
+    paths: ['server/scripts/reality-check.ts', '.github/workflows/reality-check.yml']
 permissions: { contents: read }
 jobs:
   check:

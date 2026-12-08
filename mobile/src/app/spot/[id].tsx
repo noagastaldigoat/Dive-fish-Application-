@@ -76,7 +76,7 @@ export default function SpotScreen() {
       {c && (
         <>
           <View>
-            <Display style={{ fontSize: 30, lineHeight: 33 }} >{c.spot.name}</Display>
+            <Display heading style={{ fontSize: 30, lineHeight: 33 }}>{c.spot.name}</Display>
             <Src style={{ fontSize: 13, marginTop: 4 }}>
               {c.spot.area} · {facing(c.spot)} · {dayTimeHST(c.generatedAt).replace(/^Today /, 'today ')}
             </Src>
@@ -177,10 +177,10 @@ function ClarityCard({ reading }: { reading: Reading<ClarityEstimate> | null }) 
           </View>
         </>
       )}
-      {!reading && <Body style={{ color: color.muted, fontSize: 14 }}>No estimate: the swell buoy for this spot isn't reporting.</Body>}
+      {!reading && <Body style={{ color: color.muted, fontSize: 14 }}>No estimate: no swell data for this spot right now.</Body>}
       {reading?.note && !est && <Body style={{ color: color.muted, fontSize: 14 }}>{reading.note}</Body>}
       <SoftButton href="/clarity">How we estimate clarity →</SoftButton>
-      <Src>Our calculation from swell at this spot. Not a measurement. Check it yourself when you get in.</Src>
+      <Src>Our calculation from swell, surf, wind, runoff and NWS warnings for this spot. Not a measurement. Check it yourself when you get in.</Src>
     </Card>
   );
 }
@@ -189,46 +189,91 @@ function ClarityCard({ reading }: { reading: Reading<ClarityEstimate> | null }) 
 
 function SwellCard({ c, title }: { c: SpotConditions; title: string }) {
   const p = c.swell.primary ?? c.swell.significant;
-  const primary = swellParts(p);
-  const secondary = swellParts(c.swell.secondary);
-  const stale = p?.stale;
-  const chip = !p ? (
-    <Chip tone="warn">No data</Chip>
-  ) : stale ? (
+  const backup = usesBackupBuoy(c);
+  // The spot's own buoy, when it is up, is the best number we have. A buoy on
+  // another island is not "swell at this spot": then the wave model at the
+  // spot leads and the far buoy drops to a one-line reference.
+  const ownBuoy = !!p && !backup && !p.stale;
+  const model = c.swell.forecast;
+  const chip = ownBuoy ? (
+    <KindChip kind="measured" />
+  ) : model || c.surf?.now ? (
+    <KindChip kind="forecast" />
+  ) : p?.stale ? (
     <Chip tone="warn" icon="clock">
       {ageLabel(p.ageHours).replace(' ago', ' old')}
     </Chip>
   ) : (
-    <KindChip kind="measured" />
+    <Chip tone="warn">No data</Chip>
   );
 
   return (
     <Card>
       <CardHeader title={title} chip={chip} />
-      {!p && <Body style={{ color: color.muted, fontSize: 14 }}>No buoy near this spot is reporting right now.</Body>}
-      {p && (
-        <Grid>
-          <Col>
-            <SwellTile label={c.swell.primary ? 'Primary' : 'All waves'} parts={primary} stale={stale} />
-          </Col>
-          <Col>
-            <SwellTile label="Secondary" parts={secondary} stale={stale} />
-          </Col>
-        </Grid>
+      {ownBuoy && (
+        <>
+          <Grid>
+            <Col>
+              <SwellTile label={c.swell.primary ? 'Primary' : 'All waves'} parts={swellParts(p)} />
+            </Col>
+            <Col>
+              <SwellTile label="Secondary" parts={swellParts(c.swell.secondary)} />
+            </Col>
+          </Grid>
+          <Src>
+            {p!.source.name} · {dayTimeHST(p!.observedAt)}
+          </Src>
+          <Divider />
+        </>
       )}
-      {p && (
-        <Src>
-          {p.source.name} · {dayTimeHST(p.observedAt)}
-          {usesBackupBuoy(c) ? ' · backup buoy on another island, only roughly matches this spot' : ''}
-        </Src>
-      )}
-      {(c.swell.forecast || c.swell.forecastHours?.length) ? (
+      <SurfForecastBlock c={c} />
+      {(model || c.swell.forecastHours?.length) ? (
         <>
           <Divider />
           <SwellForecast c={c} />
         </>
       ) : null}
+      {!ownBuoy && p && (
+        <>
+          <Divider />
+          <Body style={{ fontSize: 14 }}>
+            <Text style={{ fontFamily: font.bodySemi }}>{backup ? 'Nearest working buoy:' : 'Local buoy, last reading:'}</Text> {p.display}
+          </Body>
+          <Src>
+            {p.source.name} · {dayTimeHST(p.observedAt)}
+            {backup ? ' · on another island, for reference only' : ' · out of date'}
+          </Src>
+        </>
+      )}
+      {!p && !model && !c.surf?.now && <Body style={{ color: color.muted, fontSize: 14 }}>No swell data for this spot right now.</Body>}
     </Card>
+  );
+}
+
+/** Official NWS surf forecast for the spot's shore: the number locals go by. */
+function SurfForecastBlock({ c }: { c: SpotConditions }) {
+  const surf = c.surf;
+  if (!surf?.now) return surf?.note ? <Src>{surf.note}</Src> : null;
+  const r = surf.now;
+  const shore = /for (\w+)-facing/.exec(r.note ?? '')?.[1];
+  const later = surf.periods.slice(1, 4);
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={l.rowCenter}>
+        <Body style={{ fontFamily: font.bodyBold, fontSize: 14 }}>NWS surf forecast{shore ? `, ${shore}-facing shores` : ''}</Body>
+        {r.stale ? <Chip tone="warn" icon="clock">Old forecast</Chip> : <KindChip kind="forecast" />}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+        <Big>{r.display}</Big>
+        <Body style={{ fontSize: 14, color: color.muted, paddingBottom: 4 }}>{surf.periods[0]?.label}</Body>
+      </View>
+      {later.length > 0 && (
+        <Body style={{ fontSize: 14, color: color.inkSoft }}>
+          {later.map((x) => `${x.label}: ${x.display}`).join(' · ')}
+        </Body>
+      )}
+      <Src>Breaking-wave face height on exposed shores. Inside a sheltered bay it can be smaller. Issued {dayTimeHST(r.observedAt)}.</Src>
+    </View>
   );
 }
 
@@ -299,9 +344,15 @@ function TideCard({ c, mode }: { c: SpotConditions; mode: Activity }) {
           {c.tide.now.stale ? <Chip tone="warn" icon="clock">{ageLabel(c.tide.now.ageHours).replace(' ago', ' old')}</Chip> : <KindChip kind="measured" />}
         </View>
       )}
-      <Src>NOAA Kahului Harbor (1615680). Maui's only official tide station, so timing here can differ a little.</Src>
+      <Src>{tideNote(c)}</Src>
     </Card>
   );
+}
+
+function tideNote(c: SpotConditions): string {
+  const name = c.tide.source.name.replace(/^NOAA CO-OPS · /, '');
+  if (name.startsWith('Kahului')) return `NOAA predictions and measured water level, ${name}.`;
+  return `NOAA predictions for ${name}, the closest NOAA tide station. Water level now is measured at Kahului Harbor, so it can differ from here.`;
 }
 
 /* ---------- Sun & moon ---------- */
@@ -364,13 +415,14 @@ function SourcesCard({ c }: { c: SpotConditions }) {
   const swell = c.swell.primary ?? c.swell.significant;
   const rows: { name: string; url: string; status: string; ok: boolean }[] = [];
   if (swell) rows.push({ name: swell.source.name, url: swell.source.url, status: swell.stale ? `${ageLabel(swell.ageHours).replace(' ago', ' old')} ⚠` : `${timeHST(swell.observedAt).toUpperCase()} ✓`, ok: !swell.stale });
-  rows.push({ name: 'NOAA tides, Kahului', url: c.tide.source.url, status: c.tide.next.length ? 'predicted ✓' : 'unavailable ⚠', ok: c.tide.next.length > 0 });
+  rows.push({ name: `NOAA tides, ${c.tide.source.name.replace(/^NOAA CO-OPS · /, '').replace(/ \(.*\)$/, '')}`, url: c.tide.source.url, status: c.tide.next.length ? 'predicted ✓' : 'unavailable ⚠', ok: c.tide.next.length > 0 });
   if (c.tide.now) rows.push({ name: 'NOAA water level, Kahului', url: c.tide.now.source.url, status: c.tide.now.stale ? `${ageLabel(c.tide.now.ageHours).replace(' ago', ' old')} ⚠` : `${timeHST(c.tide.now.observedAt).toUpperCase()} ✓`, ok: !c.tide.now.stale });
   const add = (r: Reading<unknown> | null | undefined, name?: string) => {
     if (!r || rows.some((x) => x.name === (name ?? r.source.name))) return;
     const when = r.kind === 'forecast' ? 'forecast' : timeHST(r.observedAt).toUpperCase();
     rows.push({ name: name ?? r.source.name, url: r.source.url, status: r.stale ? `${r.ageHours != null ? ageLabel(r.ageHours).replace(' ago', ' old') : 'out of date'} ⚠` : `${when} ✓`, ok: !r.stale });
   };
+  add(c.surf?.now);
   add(c.swell.forecast);
   add(c.wind?.measured);
   add(c.wind?.forecast);

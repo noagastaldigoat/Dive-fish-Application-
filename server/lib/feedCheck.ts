@@ -11,6 +11,8 @@ import { WIND_STATIONS, parseGridWind, parseLatestObservation, parseObservationL
 import { STREAM_GAUGES, flowUrl, parseFlow, runoffLevel } from './feeds/usgs.js';
 import { SPOTS } from './spots.js';
 import { parseAlerts } from './feeds/alerts.js';
+import { fetchSurf } from './feeds/surf.js';
+import { TIDE_STATIONS, fetchTidePredictions } from './feeds/tides.js';
 import { buildConditions } from './conditions.js';
 
 const geo = { accept: 'application/geo+json' };
@@ -47,6 +49,12 @@ export async function runFeedCheck(now = new Date()) {
       }, geo),
     ),
   ]);
+  const surf = await fetchSurf(now);
+  checks.push({ name: 'nws surf forecast (SRF) Maui', url: 'https://api.weather.gov/products/types/SRF/locations/HFO', ok: surf.status !== 'unavailable', ms: 0, parsed: surf.data, rawHead: surf.error ?? '' } as (typeof checks)[number]);
+  for (const id of Object.keys(TIDE_STATIONS)) {
+    const t = await fetchTidePredictions(now, id);
+    checks.push({ name: `noaa tides ${id}`, url: t.source.url, ok: t.status === 'ok', ms: 0, parsed: t.data?.slice(0, 4) ?? null, rawHead: t.error ?? '' } as (typeof checks)[number]);
+  }
   const point = checks.find((c) => c.name === 'nws point olowalu');
   const gridUrl = point?.ok ? (point.parsed as { forecastGridData: string }).forecastGridData : null;
   if (gridUrl) {
@@ -69,7 +77,12 @@ export async function runFeedCheck(now = new Date()) {
         windForecast: c.wind.forecast?.display ?? null,
         windHours: c.wind.hours.length,
         runoff: c.runoff.reading?.display ?? c.runoff.note ?? null,
+        surf: c.surf.now?.display ?? c.surf.note ?? null,
+        surfPeriods: c.surf.periods.map((x) => `${x.label} ${x.display}`),
+        tideStation: c.tide.source.name,
+        nextTides: c.tide.next.map((t) => `${t.type} ${t.heightFt} ${t.time}`),
         clarity: c.clarity?.display ?? null,
+        clarityReasons: c.clarity?.value?.reasons ?? [],
         claritySource: c.clarity?.source.name ?? null,
         alerts: c.alerts.items.map((a) => `${a.event} until ${a.ends}`),
         alertsStatus: c.alerts.status,

@@ -71,6 +71,13 @@ export interface Spot {
    * (HIC009) and the coastal waters off the spot (PHZ…).
    */
   alertZones: string[];
+  /** NOAA tide prediction station nearest in timing (see TIDE_STATIONS). Default Kahului. */
+  tideStationId?: string;
+  /**
+   * Which shore rows of the NWS surf forecast cover this spot. A spot open to
+   * more than one takes the biggest.
+   */
+  surfShores: ('North' | 'West' | 'South' | 'East')[];
 }
 
 export interface TideEvent {
@@ -146,6 +153,15 @@ export interface AlertsSection {
   source: Source;
 }
 
+export interface SurfSection {
+  /** NWS surf forecast (face height) for this spot's shore, current period. */
+  now: Reading | null;
+  /** Each forecast period NWS lists, for the spot's shore. */
+  periods: { label: string; display: string; hi: number | null }[];
+  /** Why there is no reading, when there isn't one. */
+  note?: string;
+}
+
 export interface SpotConditions {
   spot: Spot;
   generatedAt: string;
@@ -159,6 +175,8 @@ export interface SpotConditions {
     /** Next 72 h of the SWAN model at this spot. */
     forecastHours: ForecastHour[];
   };
+  /** Official NWS surf forecast for this spot's shore. */
+  surf: SurfSection;
   wind: WindSection;
   runoff: RunoffSection;
   /** NWS watches, warnings and advisories for this spot's zones. */

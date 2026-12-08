@@ -108,3 +108,22 @@ await safe('NWS Coastal Waters (CWF) HFO latest, Maui part', async () => {
 await safe('PacIOOS Hui water quality (Maui turbidity) last rows', async () => {
   return (await get('https://pae-paha.pacioos.hawaii.edu/erddap/tabledap/hui_water_quality.csv?time,station_id,latitude,longitude,turbidity&time%3E=2026-09-01&orderBy(%22time%22)')).split('\n').slice(-25).join('\n');
 });
+
+// ---- SWAN cells around each spot (is the nearest cell representative?) ------
+await safe('SWAN cells within ~2.5 km (current hour, Hs ft)', async () => {
+  const out: string[] = [];
+  const t = new Date(Math.floor(Date.now() / 3600e3) * 3600e3).toISOString().replace('.000', '');
+  for (const s of spots) {
+    const B = 0.022;
+    const q = `shgt[(${t})][0][(${(s.lat - B).toFixed(3)}):1:(${(s.lat + B).toFixed(3)})][(${(s.lon + 360 - B).toFixed(3)}):1:(${(s.lon + 360 + B).toFixed(3)})]`;
+    try {
+      const csv = (await get(`https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui.csv?${encodeURI(q)}`)).trim().split('\n').slice(2);
+      const cells = csv.map((l) => l.split(',')).filter((p) => p[4] !== 'NaN').map((p) => ({ lat: +p[2], lon: +p[3] - 360, ft: +p[4] * 3.28084 }))
+        .map((c) => ({ ...c, km: Math.hypot((c.lat - s.lat) * 111, (c.lon - s.lon) * 104) })).sort((a, b) => a.km - b.km);
+      const band = (lo: number, hi: number) => { const x = cells.filter((c) => c.km >= lo && c.km < hi).map((c) => c.ft); return x.length ? `${Math.min(...x).toFixed(1)}-${Math.max(...x).toFixed(1)}` : '-'; };
+      out.push(`${s.id}: nearest ${cells[0]?.ft.toFixed(1)} ft @${cells[0]?.km.toFixed(1)}km | 0-0.6km ${band(0, 0.6)} | 0.6-1.2km ${band(0.6, 1.2)} | 1.2-2.5km ${band(1.2, 2.5)}`);
+    } catch (e) { out.push(`${s.id}: ${(e as Error).message.slice(0, 150)}`); }
+  }
+  return out;
+});
+await safe('Hui water quality dataset variables', async () => (await get('https://pae-paha.pacioos.hawaii.edu/erddap/info/hui_water_quality/index.csv')).split('\n').filter((l) => l.startsWith('variable')).join('\n'));

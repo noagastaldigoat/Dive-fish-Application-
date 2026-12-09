@@ -18,9 +18,9 @@ import type { Activity, ReadingKind } from '../lib/types';
 
 type TP = { children: ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number };
 
-/** Space Grotesk headline text. */
-export const Display = ({ children, style, numberOfLines }: TP) => (
-  <Text numberOfLines={numberOfLines} style={[t.display, style]}>
+/** Space Grotesk headline text. Pass heading for a screen or section title (screen readers jump between them). */
+export const Display = ({ children, style, numberOfLines, heading }: TP & { heading?: boolean }) => (
+  <Text numberOfLines={numberOfLines} style={[t.display, style]} accessibilityRole={heading ? 'header' : undefined}>
     {children}
   </Text>
 );
@@ -52,7 +52,8 @@ export function Screen({ children, gap = space.stack, top = 16, refreshControl }
 }) {
   return (
     <ScrollView style={{ backgroundColor: color.page }} refreshControl={refreshControl}>
-      <View style={[l.column, { gap, paddingTop: top }]}>{children}</View>
+      {/* role="main": one landmark per screen, so screen-reader users can jump to the content. */}
+      <View role="main" style={[l.column, { gap, paddingTop: top }]}>{children}</View>
     </ScrollView>
   );
 }

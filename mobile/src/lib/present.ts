@@ -60,11 +60,29 @@ export function spotStatus(c: SpotConditions): SpotStatus {
     return { tone: top.level === 'warning' ? 'danger' : 'alert', text: `${top.event}${more}` };
   }
   const r = c.swell.primary ?? c.swell.significant;
-  if (!r) return { tone: 'warn', text: 'No buoy data' };
-  if (r.stale) return { tone: 'warn', text: `Buoy ${ageLabel(r.ageHours).replace(' ago', '')} old` };
-  if (usesBackupBuoy(c)) return { tone: 'warn', text: 'Backup buoy' };
-  if (c.warnings.length) return { tone: 'warn', text: 'Check sources' };
+  // With the wave model at the spot up, a missing local buoy is routine
+  // (both Maui buoys have been offline since 2024-2026), not news.
+  const model = c.swell.forecast && !c.swell.forecast.stale;
+  if (!r && !model) return { tone: 'warn', text: 'No swell data' };
+  if (r && !model && r.stale) return { tone: 'warn', text: `Buoy ${ageLabel(r.ageHours).replace(' ago', '')} old` };
+  if (r && !model && usesBackupBuoy(c)) return { tone: 'warn', text: 'Backup buoy' };
+  const others = model ? c.warnings.filter((w) => !/shown for reference only/.test(w)) : c.warnings;
+  if (others.length) return { tone: 'warn', text: 'Check sources' };
   return { tone: 'ok', text: 'All data live' };
+}
+
+/**
+ * The wave number for a spot card: the NWS surf forecast for its shore if we
+ * have it (what locals go by), else the wave model at the spot, else a buoy
+ * (only if it is the spot's own).
+ */
+export function cardWaves(c: SpotConditions): { label: string; value: string } {
+  const surf = c.surf?.now;
+  if (surf && !surf.stale) return { label: 'Surf', value: surf.display };
+  if (c.swell.forecast) return { label: 'Swell', value: shortSwell(c.swell.forecast) };
+  const r = c.swell.primary ?? c.swell.significant;
+  if (r && !usesBackupBuoy(c)) return { label: 'Swell', value: shortSwell(r) };
+  return { label: 'Swell', value: '–' };
 }
 
 /** "2.6 ft SSW" for compact stat grids. */

@@ -14,6 +14,7 @@ import { parseSwanCsv, swanSource } from './feeds/swan.js';
 import { gridSource, parseGridWind, parseLatestObservation, stationSource } from './feeds/nws.js';
 import { gaugeSource, parseFlow } from './feeds/usgs.js';
 import { alertsSource, parseAlerts } from './feeds/alerts.js';
+import { parseSurfText, surfSource } from './feeds/surf.js';
 import type { Source } from './types.js';
 
 // The SWAN, NWS and USGS samples are hand-built (see test/fixtures/README.md),
@@ -37,8 +38,14 @@ export const fixtureFeeds: Feeds = {
       fetchedAt: now.toISOString(),
     };
   },
-  async tides(now) {
-    return { status: 'ok', data: parseHiLo(read('tide-hilo.json')), source: tideSource(), fetchedAt: now.toISOString() };
+  async tides(id, now) {
+    // Only Kahului was captured; reuse it for every station in demo mode.
+    return { status: 'ok', data: parseHiLo(read('tide-hilo.json')), source: sample(tideSource(id)), fetchedAt: now.toISOString() };
+  },
+  async surf(now) {
+    // Real NWS SRF from 2026-12-07 3 PM HST (30-40 ft north-shore warning).
+    const fc = parseSurfText(read('nws-srf.txt'), '2026-12-08T01:03:00Z');
+    return { status: 'stale', data: fc, source: sample(surfSource()), fetchedAt: now.toISOString() };
   },
   async waterLevel(now) {
     return { status: 'ok', data: parseLatestLevel(read('water-level.json')), source: tideSource(), fetchedAt: now.toISOString() };

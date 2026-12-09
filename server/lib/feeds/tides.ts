@@ -12,14 +12,32 @@ import type { FeedResult, Source, TideEvent } from '../types.js';
 import { fetchText, noaaGmtToIso } from '../util.js';
 
 export const KAHULUI = '1615680';
+
+/**
+ * NOAA tide PREDICTION stations around Maui. Only Kahului measures the water;
+ * the others are "subordinate" stations: NOAA's own time and height offsets
+ * from a reference gauge. Checked against the CO-OPS metadata API on
+ * 2026-12-08: highs at Lahaina and Mākena come 1 h 15 min to 1 h 20 min after
+ * Kahului's, so using Kahului everywhere put West and South Maui tide times
+ * more than an hour early.
+ */
+export const TIDE_STATIONS: Record<string, { name: string }> = {
+  [KAHULUI]: { name: 'Kahului Harbor' },
+  TPT2799: { name: 'Lahaina' },
+  '1615202': { name: 'Mākena' },
+  TPT2797: { name: 'Kīhei, Māʻalaea Bay' },
+};
 const API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 /** Water level posts every 6 min; an hour without one is stale. */
 export const TIDE_STALE_HOURS = 1;
 
 export function tideSource(station = KAHULUI): Source {
   return {
-    name: `NOAA CO-OPS · Kahului Harbor (${station})`,
-    url: `https://tidesandcurrents.noaa.gov/stationhome.html?id=${station}`,
+    name: `NOAA CO-OPS · ${TIDE_STATIONS[station]?.name ?? station} (${station})`,
+    url:
+      station === KAHULUI
+        ? `https://tidesandcurrents.noaa.gov/stationhome.html?id=${station}`
+        : `https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=${station}`,
   };
 }
 

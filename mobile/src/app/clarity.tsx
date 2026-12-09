@@ -6,8 +6,9 @@ import { Pressable } from 'react-native';
 
 const INPUTS = [
   { title: 'Swell hitting the spot', text: 'Height, period and direction, compared with which way the spot faces. Swell stirs up sand.', live: true },
+  { title: 'Official surf forecast & warnings', text: 'The NWS surf forecast for the spot’s shore. During a High Surf Warning for that shore we never rate clarity above Murky; during an advisory, never above Poor.', live: true },
   { title: 'Rain & stream flow', text: 'Stream gauges near the spot (rain gauges are coming). Brown water after storms is the biggest clarity killer.', live: true },
-  { title: 'Wind', text: 'Onshore wind chops the surface and pushes murky water in. Offshore wind usually helps.', live: true },
+  { title: 'Wind', text: 'Strong onshore wind chops the surface and pushes murky water in. We use a station within 5 km of the spot when there is one, otherwise the NWS forecast.', live: true },
   { title: 'Spot history', text: 'How fast each spot usually clears, tuned with Hui O Ka Wai Ola water samples taken around Maui since 2016.', live: false },
 ];
 
@@ -23,7 +24,7 @@ export default function ClarityExplainer() {
 
       <View style={{ gap: 10 }}>
         <Chip tone="estimate">Estimate</Chip>
-        <Display style={{ fontSize: 28, lineHeight: 32 }}>How we estimate water clarity</Display>
+        <Display heading style={{ fontSize: 28, lineHeight: 32 }}>How we estimate water clarity</Display>
         <Body style={s.p}>
           No one measures underwater visibility at Maui dive spots in real time. So we estimate it from things that are measured, and we tell you how sure we are.
         </Body>

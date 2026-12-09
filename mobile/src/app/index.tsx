@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth';
 import { shortWind } from '../components/LiveCards';
 import type { Activity, Spot, SpotConditions } from '../lib/types';
 import { dayTimeHST } from '../lib/format';
-import { CLARITY_RANGE, facing, nextTideShort, region, shortSwell, spotStatus } from '../lib/present';
+import { CLARITY_RANGE, cardWaves, facing, nextTideShort, region, spotStatus } from '../lib/present';
 import {
   Body,
   Chip,
@@ -189,7 +189,7 @@ function SpotCard({ spot, c, mode }: { spot: Spot; c?: SpotConditions; mode: Act
         )}
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <MiniStat label="Swell" value={c ? shortSwell(c.swell.primary ?? c.swell.significant) : '…'} />
+          <MiniStat label={c ? cardWaves(c).label : 'Surf'} value={c ? cardWaves(c).value : '…'} />
           <MiniStat label="Wind" value={c ? shortWind(c) : '…'} />
           <MiniStat label="Tide" value={c ? nextTideShort(c.tide.next) : '…'} />
         </View>

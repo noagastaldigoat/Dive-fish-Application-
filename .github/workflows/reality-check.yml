@@ -1,0 +1,20 @@
+name: Reality check
+# Phase 7: compares what the live app shows with the raw public sources,
+# fetched at the same moment. Informational; read the job log.
+# Run it from the Actions tab ("Run workflow") during field checks.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['server/scripts/reality-check.ts', '.github/workflows/reality-check.yml']
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npx tsx scripts/reality-check.ts

@@ -72,6 +72,8 @@ export interface Spot {
    * (HIC009) and the coastal waters off the spot (PHZ…).
    */
   alertZones: string[];
+  tideStationId?: string;
+  surfShores: ('North' | 'West' | 'South' | 'East')[];
 }
 
 export interface TideEvent {
@@ -147,6 +149,13 @@ export interface AlertsSection {
   source: Source;
 }
 
+export interface SurfSection {
+  /** NWS surf forecast (face height) for this spot's shore, current period. */
+  now: Reading | null;
+  periods: { label: string; display: string; hi: number | null }[];
+  note?: string;
+}
+
 export interface SpotConditions {
   spot: Spot;
   generatedAt: string;
@@ -162,6 +171,8 @@ export interface SpotConditions {
   };
   wind: WindSection;
   runoff: RunoffSection;
+  /** Official NWS surf forecast for this spot's shore (missing from older cached copies). */
+  surf?: SurfSection;
   /** NWS watches, warnings and advisories for this spot's zones. */
   alerts: AlertsSection;
   tide: {

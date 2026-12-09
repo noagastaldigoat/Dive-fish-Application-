@@ -12,6 +12,15 @@ const SOURCES = [
   ['Hui O Ka Wai Ola (coming)', 'Water-quality samples around Maui, used to tune the clarity estimate. Not live.'],
 ] as const;
 
+const CREDITS = [
+  'Data provided by PacIOOS (www.pacioos.org), which is a part of the U.S. Integrated Ocean Observing System (IOOS®), funded in part by National Oceanic and Atmospheric Administration (NOAA) Awards #NA21NOS0120091 and #NA26NOSX012C0015.',
+  'Hawaiʻi wave buoys are operated by the Coastal Data Information Program (CDIP), Scripps Institution of Oceanography, with PacIOOS, and distributed by the NOAA National Data Buoy Center.',
+  'Tides and water levels: NOAA National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS).',
+  'Wind, forecasts and alerts: NOAA National Weather Service, Honolulu.',
+  'Wind stations: Hawaiʻi Mesonet (University of Hawaiʻi) and NOAA, via the National Weather Service.',
+  'Stream flow: U.S. Geological Survey (USGS) Water Data.',
+] as const;
+
 export default function About() {
   return (
     <Screen>
@@ -42,6 +51,16 @@ export default function About() {
             <Body style={s.p}>{text}</Body>
           </View>
         ))}
+      </Card>
+
+      <Card>
+        <Label>Credits</Label>
+        {CREDITS.map((line) => (
+          <Body key={line} style={s.p}>{line}</Body>
+        ))}
+        <Body style={[s.p, { fontFamily: font.bodySemi }]}>
+          This app is independent. It is not affiliated with or endorsed by NOAA, the National Weather Service, USGS, PacIOOS, CDIP or the University of Hawaiʻi, and its numbers are not official government products.
+        </Body>
       </Card>
 
       <Card>

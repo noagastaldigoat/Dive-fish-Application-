@@ -27,10 +27,22 @@ export function inArc(deg: number, from: number, to: number): boolean {
   return from <= to ? d >= from && d <= to : d >= from || d <= to;
 }
 
+export const APP_SITE = 'dive-fish-application-server.vercel.app';
+
+/**
+ * User-Agent sent to every data provider. NWS requires apps to identify
+ * themselves and asks for a website and contact email, e.g.
+ * "(myweatherapp.com, contact@myweatherapp.com)". The email comes from
+ * CONTACT_EMAIL so it can be set on Vercel without a code change.
+ */
+export function userAgent(email = process.env.CONTACT_EMAIL?.trim()): string {
+  return `maui-conditions-app/0.1 (${APP_SITE}${email ? `, ${email}` : ''})`;
+}
+
 export async function fetchText(url: string, timeoutMs = 8000, headers: Record<string, string> = {}): Promise<string> {
   const res = await fetch(url, {
     signal: AbortSignal.timeout(timeoutMs),
-    headers: { 'User-Agent': 'maui-conditions-app/0.1 (open data client)', ...headers },
+    headers: { 'User-Agent': userAgent(), ...headers },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
   return res.text();

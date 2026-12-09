@@ -7,7 +7,8 @@ import { buildConditions, type Feeds } from '../lib/conditions.js';
 import { getSpot } from '../lib/spots.js';
 import { sunMoon } from '../lib/astro.js';
 import { cachedFeed, clearCache } from '../lib/cache.js';
-import { inArc } from '../lib/util.js';
+import { inArc, userAgent } from '../lib/util.js';
+import { usgsHeaders } from '../lib/feeds/usgs.js';
 import { downExtras, okExtras } from './helpers/extraFeeds.js';
 
 const fx = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
@@ -161,5 +162,16 @@ describe('sun and moon', () => {
     const hst = new Date(new Date(s.sunrise!).getTime() - 10 * 3600_000);
     expect(hst.getUTCHours()).toBe(6);
     expect(s.moonIllumination).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('provider identification', () => {
+  it('names the app site in the User-Agent and adds a contact email when set', () => {
+    expect(userAgent('')).toBe('maui-conditions-app/0.1 (dive-fish-application-server.vercel.app)');
+    expect(userAgent('team@example.com')).toBe('maui-conditions-app/0.1 (dive-fish-application-server.vercel.app, team@example.com)');
+  });
+  it('sends the USGS key only when one is configured', () => {
+    expect(usgsHeaders('')).toEqual({ accept: 'application/geo+json' });
+    expect(usgsHeaders('abc')).toEqual({ accept: 'application/geo+json', 'X-Api-Key': 'abc' });
   });
 });

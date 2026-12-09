@@ -89,11 +89,16 @@ export function flowUrl(id: string, now: Date): string {
   );
 }
 
+/** USGS gives keyed clients a higher rate limit; key is free (api.waterdata.usgs.gov/signup). */
+export function usgsHeaders(key = process.env.USGS_API_KEY?.trim()): Record<string, string> {
+  return key ? { accept: 'application/geo+json', 'X-Api-Key': key } : { accept: 'application/geo+json' };
+}
+
 export async function fetchStreamFlow(id: string, now = new Date()): Promise<FeedResult<StreamFlow>> {
   const source = gaugeSource(id);
   const fetchedAt = now.toISOString();
   try {
-    const flow = parseFlow(await fetchText(flowUrl(id, now), 10_000, { accept: 'application/geo+json' }), now);
+    const flow = parseFlow(await fetchText(flowUrl(id, now), 10_000, usgsHeaders()), now);
     if (!flow) return { status: 'unavailable', data: null, source, fetchedAt, error: 'No discharge readings this week' };
     const age = (now.getTime() - Date.parse(flow.latest.time)) / 3_600_000;
     return { status: age > STREAM_STALE_HOURS ? 'stale' : 'ok', data: flow, source, fetchedAt };

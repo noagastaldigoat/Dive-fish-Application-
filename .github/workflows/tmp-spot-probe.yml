@@ -1,0 +1,33 @@
+name: tmp spot probe
+on: { push: { branches: [claude/project-thread-gq4x6p] } }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          cat > p.py <<'PY'
+          import json, time, urllib.request, urllib.parse
+          UA = {'User-Agent': 'maui-conditions-app-research/0.1 (github actions)'}
+          def get(u):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30) as r: return json.load(r)
+              except Exception as e: return {'error': str(e)}
+          names = ["Ho'okipa Beach Park","Tavares Bay","Paia Bay","Baldwin Beach","Pavilions Maui","Waiehu Beach Park","Little Makaha Maui","Honokohau Bay","Punalau Beach","Windmills Maui","D.T. Fleming Beach Park","Ironwoods Beach","Oneloa Bay Kapalua","Kalama Park Kihei","The Cove Kihei","Launiupoko Beach Park","Olowalu","Ukumehame Beach Park","Maalaea Harbor","Makena Beach State Park","Big Beach Maui","Little Beach Maui","Puu Olai","Oneuli Beach","Kahului Harbor"]
+          for n in names:
+              q = urllib.parse.urlencode({'q': n + ', Maui, Hawaii', 'format': 'jsonv2', 'limit': 3})
+              res = get('https://nominatim.openstreetmap.org/search?' + q)
+              out = [(x.get('display_name','')[:70], x.get('lat'), x.get('lon'), x.get('type')) for x in res] if isinstance(res, list) else res
+              print('NOM', n, json.dumps(out)); time.sleep(1.2)
+          # Overpass: named surf spots / beaches in Maui bbox
+          oq = '[out:json][timeout:60];(node["sport"="surfing"](20.55,-156.70,21.05,-156.30);way["natural"="beach"]["name"](20.55,-156.70,21.05,-156.30);node["natural"="beach"]["name"](20.55,-156.70,21.05,-156.30););out center;'
+          req = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': oq}).encode(), headers=UA)
+          try:
+              d = json.load(urllib.request.urlopen(req, timeout=90))
+              for e in d['elements']:
+                  c = e.get('center', e); t = e.get('tags', {})
+                  print('OSM', t.get('name'), t.get('sport',''), c.get('lat'), c.get('lon'))
+          except Exception as ex: print('OSMERR', ex)
+          PY
+          python3 p.py

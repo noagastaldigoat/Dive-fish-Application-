@@ -14,7 +14,7 @@ jobs:
               try:
                   with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30) as r: return json.load(r)
               except Exception as e: return {'error': str(e)}
-          names = ["Hookipa Beach Park","Hookipa","Tavares Beach","Kuau Bay","Fleming Beach","Kapalua","Ironwood","Oneuli","Naupaka Beach","Cove Park","Kihei Cove","Mokapu Beach","Pavilion","Makaha"]
+          names = ["Oneuli Beach Makena","Black Sand Beach Makena","Tavares","Kuau Cove","Mama's Fish House"]
           for n in names:
               q = urllib.parse.urlencode({'q': n + ', Maui County, Hawaii', 'format': 'jsonv2', 'limit': 3})
               res = get('https://nominatim.openstreetmap.org/search?' + q)
@@ -29,11 +29,11 @@ jobs:
                   c = e.get('center', e); t = e.get('tags', {})
                   print('OSM', t.get('name'), t.get('sport',''), c.get('lat'), c.get('lon'))
           except Exception as ex: print('OSMERR', ex)
-          pts = {"hookipa":(20.934,-156.357),"tavares":(20.928,-156.375),"paia":(20.920,-156.386),"waiehu":(20.922,-156.493),"honokohau":(21.026,-156.613),"windmills":(21.022,-156.625),"flemings":(20.998,-156.654),"ironwoods":(21.004,-156.660),"cove":(20.729,-156.454),"launiupoko":(20.843,-156.653),"ukumehame":(20.795,-156.582),"maalaea":(20.791,-156.511),"bigbeach":(20.631,-156.447),"littlebeach":(20.635,-156.452),"oneuli":(20.642,-156.447)}
+          pts = {"hookipa":(20.9344,-156.3558),"tavares":(20.9245,-156.378),"paia":(20.9203,-156.3864),"waiehu":(20.9219,-156.4927),"honokohau":(21.0258,-156.6131),"windmills":(21.0222,-156.6253),"flemings":(21.005,-156.6509),"ironwoods":(21.0083,-156.6617),"cove":(20.7277,-156.4497),"launiupoko":(20.8431,-156.6529),"ukumehame":(20.7947,-156.582),"maalaea":(20.7913,-156.5111),"bigbeach":(20.6313,-156.4464),"littlebeach":(20.6348,-156.4517),"oneuli":(20.6425,-156.444)}
           for k,(la,lo) in pts.items():
-              for dla,dlo,tag in ((0,0,'pt'),):
-                  d = get(f'https://api.weather.gov/zones?point={la},{lo}')
-                  print('ZONE', k, [f['properties']['id'] for f in d.get('features',[])] if 'features' in d else d)
+              for dla,dlo,tag in ((0.012,0,'N'),(-0.012,0,'S'),(0,0.012,'E'),(0,-0.012,'W')):
+                  d = get(f'https://api.weather.gov/zones?point={la+dla:.4f},{lo+dlo:.4f}&type=forecast,coastal,offshore,county')
+                  print('ZONE', k, tag, [f['properties']['id'] for f in d.get('features',[])] if 'features' in d else d)
               time.sleep(0.5)
           PY
           python3 p.py

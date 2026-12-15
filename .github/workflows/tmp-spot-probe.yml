@@ -14,20 +14,26 @@ jobs:
               try:
                   with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30) as r: return json.load(r)
               except Exception as e: return {'error': str(e)}
-          names = ["Ho'okipa Beach Park","Tavares Bay","Paia Bay","Baldwin Beach","Pavilions Maui","Waiehu Beach Park","Little Makaha Maui","Honokohau Bay","Punalau Beach","Windmills Maui","D.T. Fleming Beach Park","Ironwoods Beach","Oneloa Bay Kapalua","Kalama Park Kihei","The Cove Kihei","Launiupoko Beach Park","Olowalu","Ukumehame Beach Park","Maalaea Harbor","Makena Beach State Park","Big Beach Maui","Little Beach Maui","Puu Olai","Oneuli Beach","Kahului Harbor"]
+          names = ["Hookipa Beach Park","Hookipa","Tavares Beach","Kuau Bay","Fleming Beach","Kapalua","Ironwood","Oneuli","Naupaka Beach","Cove Park","Kihei Cove","Mokapu Beach","Pavilion","Makaha"]
           for n in names:
-              q = urllib.parse.urlencode({'q': n + ', Maui, Hawaii', 'format': 'jsonv2', 'limit': 3})
+              q = urllib.parse.urlencode({'q': n + ', Maui County, Hawaii', 'format': 'jsonv2', 'limit': 3})
               res = get('https://nominatim.openstreetmap.org/search?' + q)
               out = [(x.get('display_name','')[:70], x.get('lat'), x.get('lon'), x.get('type')) for x in res] if isinstance(res, list) else res
               print('NOM', n, json.dumps(out)); time.sleep(1.2)
           # Overpass: named surf spots / beaches in Maui bbox
           oq = '[out:json][timeout:60];(node["sport"="surfing"](20.55,-156.70,21.05,-156.30);way["natural"="beach"]["name"](20.55,-156.70,21.05,-156.30);node["natural"="beach"]["name"](20.55,-156.70,21.05,-156.30););out center;'
-          req = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': oq}).encode(), headers=UA)
+          req = urllib.request.Request('https://overpass.kumi.systems/api/interpreter', data=urllib.parse.urlencode({'data': oq}).encode(), headers=UA)
           try:
               d = json.load(urllib.request.urlopen(req, timeout=90))
               for e in d['elements']:
                   c = e.get('center', e); t = e.get('tags', {})
                   print('OSM', t.get('name'), t.get('sport',''), c.get('lat'), c.get('lon'))
           except Exception as ex: print('OSMERR', ex)
+          pts = {"hookipa":(20.934,-156.357),"tavares":(20.928,-156.375),"paia":(20.920,-156.386),"waiehu":(20.922,-156.493),"honokohau":(21.026,-156.613),"windmills":(21.022,-156.625),"flemings":(20.998,-156.654),"ironwoods":(21.004,-156.660),"cove":(20.729,-156.454),"launiupoko":(20.843,-156.653),"ukumehame":(20.795,-156.582),"maalaea":(20.791,-156.511),"bigbeach":(20.631,-156.447),"littlebeach":(20.635,-156.452),"oneuli":(20.642,-156.447)}
+          for k,(la,lo) in pts.items():
+              for dla,dlo,tag in ((0,0,'pt'),):
+                  d = get(f'https://api.weather.gov/zones?point={la},{lo}')
+                  print('ZONE', k, [f['properties']['id'] for f in d.get('features',[])] if 'features' in d else d)
+              time.sleep(0.5)
           PY
           python3 p.py

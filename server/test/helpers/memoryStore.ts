@@ -1,16 +1,19 @@
 import type { FeedCacheRow, ReadingRow, Store } from '../../lib/store.js';
+import type { SnapshotRow } from '../../lib/snapshot.js';
 
 /** In-memory Store with the same semantics as the Supabase tables. */
 export function memoryStore(token = 'x'.repeat(64)) {
   const feeds = new Map<string, FeedCacheRow>();
   const rows = new Map<string, ReadingRow>();
+  const snapshots = new Map<string, SnapshotRow>();
   let failing = false;
   const guard = () => {
     if (failing) throw new Error('Supabase 503: down');
   };
-  const store: Store & { feeds: typeof feeds; rows: typeof rows; fail(v: boolean): void } = {
+  const store: Store & { feeds: typeof feeds; rows: typeof rows; snapshots: typeof snapshots; fail(v: boolean): void } = {
     feeds,
     rows,
+    snapshots,
     fail: (v) => (failing = v),
     async getFeed(feed) {
       guard();
@@ -46,6 +49,17 @@ export function memoryStore(token = 'x'.repeat(64)) {
       guard();
       const all = [...feeds.values()].map((f) => f.last_attempt_at).sort();
       return all.at(-1) ?? null;
+    },
+    async addSnapshots(list) {
+      guard();
+      for (const r of list) {
+        const k = `${r.spot_id}|${r.taken_at}`;
+        if (!snapshots.has(k)) snapshots.set(k, r);
+      }
+    },
+    async lastSnapshotAt() {
+      guard();
+      return [...snapshots.values()].map((s) => s.taken_at).sort().at(-1) ?? null;
     },
     async verifyIngestToken(t) {
       guard();

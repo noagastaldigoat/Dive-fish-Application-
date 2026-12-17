@@ -9,6 +9,7 @@
  * down, the API still answers from live data or its in-memory cache.
  */
 import type { FeedResult } from './types.js';
+import type { SnapshotRow } from './snapshot.js';
 
 export interface FeedCacheRow {
   feed: string;
@@ -37,6 +38,10 @@ export interface Store {
   verifyIngestToken(token: string): Promise<boolean>;
   /** When the most recent fetch attempt for any feed happened (null if never). */
   lastAttemptAt(): Promise<string | null>;
+  /** Save hourly spot snapshots; a second snapshot for the same spot and hour is ignored. */
+  addSnapshots(rows: SnapshotRow[]): Promise<void>;
+  /** Hour of the newest snapshot (null if none yet). */
+  lastSnapshotAt(): Promise<string | null>;
 }
 
 const TIMEOUT_MS = 2500;
@@ -110,6 +115,21 @@ export function supabaseStore(url: string, key: string, fetchImpl: typeof fetch 
       const res = await call('/feed_cache?select=last_attempt_at&order=last_attempt_at.desc&limit=1');
       const rows = (await res.json()) as { last_attempt_at: string }[];
       return rows[0]?.last_attempt_at ?? null;
+    },
+
+    async addSnapshots(rows) {
+      if (rows.length === 0) return;
+      await call('/spot_snapshots?on_conflict=spot_id,taken_at', {
+        method: 'POST',
+        headers: { prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify(rows),
+      });
+    },
+
+    async lastSnapshotAt() {
+      const res = await call('/spot_snapshots?select=taken_at&order=taken_at.desc&limit=1');
+      const rows = (await res.json()) as { taken_at: string }[];
+      return rows[0]?.taken_at ?? null;
     },
 
     async verifyIngestToken(token) {

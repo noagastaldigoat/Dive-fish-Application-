@@ -42,6 +42,14 @@ Do these once, in this order. Steps 1-2 should be done **before** merging the PR
 - [ ] `select feed, count(*), max(observed_at) from readings group by feed;` grows by about 2 rows per buoy per hour.
 - [ ] Supabase → Advisors → Security: no errors.
 
+## After merging the learning-logs PR (phase 1)
+
+- [ ] Supabase → Database → Migrations lists `20261217190000_learning_logs`.
+- [ ] Supabase → Integrations → Cron: `snapshot-spots` is scheduled `7 0-5,15-23 * * *`.
+- [ ] After the next :07 run (5 AM to 7 PM Hawaii time): `select count(*), max(taken_at) from spot_snapshots;` shows one row per spot for that hour, and `select status_code, left(content, 200) from net._http_response order by created desc limit 5;` shows a 200 with `"saved":22`.
+- [ ] `/api/health` says `"snapshot":"ok"` during the day.
+- [ ] Load field checks: `cd server && npx tsx scripts/import-field-checks.ts < messages.txt > reports.sql`, paste `reports.sql` in the SQL editor, then `select spot_id, observed_at, clarity from field_reports order by observed_at desc;`.
+
 ## Ongoing
 
 - [ ] The **Production monitor** workflow (GitHub → Actions) runs hourly; GitHub emails the repo owner when it fails. Check that GitHub → Settings → Notifications → Actions has "Send notifications for failed workflows only" enabled.
@@ -57,6 +65,7 @@ Do these once, in this order. Steps 1-2 should be done **before** merging the PR
 | Cron runs but `/api/ingest` returns 401 | The API can't verify the token (wrong project's key, or migration 2 not applied) | Check `SUPABASE_URL` points at `wcidjntfrwkgcfydgozy`; check the migration list |
 | Cron job fails with a timeout | NOAA very slow; the job waits up to 30 s | Usually transient; the next run catches up. Check `feed_cache.last_error` |
 | App shows "Old data" everywhere | Sources down, cache working as designed | Check NDBC/NOAA status pages; nothing to roll back |
+| `snapshot-spots` runs but `spot_snapshots` stays empty | `/api/snapshot` answered 401/503 or timed out (limit 60 s) | `select status_code, content from net._http_response order by created desc` names it; a 503 with `failed` lists the spots that broke. Ingest and the app are not affected |
 | Bad API deploy | Code bug | Vercel **Instant Rollback**, then fix forward in a PR. The database doesn't need to roll back: the old API ignores the new tables |
 | Bad migration | SQL bug that got past CI | New migration that reverts it. Don't edit merged migration files: the integration won't re-run them |
 

@@ -3,6 +3,7 @@
  * dev server (dev-server.ts). Plain Web Request/Response, no framework.
  */
 import { SPOTS, getSpot } from './spots.js';
+import type { Spot, SpotConditions } from './types.js';
 import { DISCLAIMER, buildConditions, feedKey, liveFeeds, type Feeds } from './conditions.js';
 import { fixtureFeeds } from './fixtureFeeds.js';
 import { getStore, type Store } from './store.js';
@@ -14,6 +15,7 @@ import { TIDE_STATIONS, fetchTidePredictions, fetchWaterLevel } from './feeds/ti
 import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
 import { STREAM_GAUGES, fetchStreamFlow } from './feeds/usgs.js';
 import { fetchAlerts } from './feeds/alerts.js';
+import { buildSnapshot, type SnapshotRow } from './snapshot.js';
 
 const headers = {
   'content-type': 'application/json; charset=utf-8',
@@ -75,6 +77,24 @@ interface IngestFeeds {
 }
 
 /**
+ * Scheduled jobs (ingest, snapshot) carry the Vault token as a Bearer.
+ * Returns an error response, or null when the caller may proceed.
+ */
+async function checkToken(req: Request, store: Store, what: string): Promise<Response | null> {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (token.length < 32) return json({ error: 'Unauthorized' }, 401, noStore);
+  let ok: boolean;
+  try {
+    ok = await store.verifyIngestToken(token);
+  } catch (e) {
+    // Fail closed, but say it's the database, not the token (see /api/health).
+    console.error(`[${what}] token check failed:`, (e as Error).message);
+    return json({ error: 'Database unreachable; see /api/health' }, 503, noStore);
+  }
+  return ok ? null : json({ error: 'Unauthorized' }, 401, noStore);
+}
+
+/**
  * GET /api/ingest  (called every 15 min by pg_cron in Supabase)
  * Fetches every feed and stores it. Requires the Vault token as a Bearer.
  */
@@ -84,17 +104,8 @@ export async function ingestHandler(
   feeds: IngestFeeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow, fetchAlerts, fetchSurf },
 ): Promise<Response> {
   if (!store) return json({ error: 'Database not configured' }, 503, noStore);
-  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
-  if (token.length < 32) return json({ error: 'Unauthorized' }, 401, noStore);
-  let ok: boolean;
-  try {
-    ok = await store.verifyIngestToken(token);
-  } catch (e) {
-    // Fail closed, but say it's the database, not the token (see /api/health).
-    console.error('[ingest] token check failed:', (e as Error).message);
-    return json({ error: 'Database unreachable; see /api/health' }, 503, noStore);
-  }
-  if (!ok) return json({ error: 'Unauthorized' }, 401, noStore);
+  const denied = await checkToken(req, store, 'ingest');
+  if (denied) return denied;
 
   const now = new Date();
   const t = now.getTime();
@@ -131,6 +142,49 @@ export async function ingestHandler(
   return json({ ranAt: now.toISOString(), feeds: Object.fromEntries(results) }, 200, noStore);
 }
 
+/** Spots built at once by the snapshot job: enough to finish fast, gentle on SWAN and NWS. */
+const SNAPSHOT_CONCURRENCY = 4;
+
+/**
+ * GET /api/snapshot  (called hourly by pg_cron in Supabase, Vault token)
+ * Builds every spot's conditions exactly as the app would show them now and
+ * saves them with their inputs, for backtesting. Spots that fail are listed
+ * and skipped; the rest are still saved.
+ */
+export async function snapshotHandler(
+  req: Request,
+  store: Store | null = getStore(),
+  build: (spot: Spot, now: Date) => Promise<SpotConditions> = (spot, now) => buildConditions(spot, now, feeds()),
+  now = new Date(),
+): Promise<Response> {
+  if (!store) return json({ error: 'Database not configured' }, 503, noStore);
+  const denied = await checkToken(req, store, 'snapshot');
+  if (denied) return denied;
+
+  const rows: SnapshotRow[] = [];
+  const failed: string[] = [];
+  const queue = [...SPOTS];
+  await Promise.all(
+    Array.from({ length: SNAPSHOT_CONCURRENCY }, async () => {
+      for (let spot = queue.shift(); spot; spot = queue.shift()) {
+        try {
+          rows.push(buildSnapshot(await build(spot, now)));
+        } catch (e) {
+          console.error(`[snapshot] ${spot.id}:`, (e as Error).message);
+          failed.push(spot.id);
+        }
+      }
+    }),
+  );
+  try {
+    await store.addSnapshots(rows);
+  } catch (e) {
+    console.error('[snapshot] save failed:', (e as Error).message);
+    return json({ error: 'Could not save snapshots', spots: rows.length }, 503, noStore);
+  }
+  return json({ ranAt: now.toISOString(), saved: rows.length, failed }, failed.length && !rows.length ? 503 : 200, noStore);
+}
+
 /**
  * GET /api/health  ->  is the database reachable from this deployment?
  * Says which part is wrong without revealing any secret.
@@ -143,8 +197,12 @@ export async function healthHandler(store: Store | null = getStore()): Promise<R
     // Ingest runs every 15 min; two missed runs means the scheduler or the
     // ingest endpoint is broken even though the database is reachable.
     const ingest = ageMin === null ? 'never ran' : ageMin > 35 ? `stale (last run ${ageMin} min ago)` : 'ok';
+    // Informational only: the hourly backtest snapshot never fails the health check.
+    const snapAt = await store.lastSnapshotAt().catch(() => null);
+    const snapMin = snapAt ? Math.round((Date.now() - Date.parse(snapAt)) / 60_000) : null;
+    const snapshot = snapMin === null ? 'none yet' : snapMin > 130 ? `stale (last ${snapMin} min ago)` : 'ok';
     return json(
-      { database: 'ok', host: store.host, ingest, lastIngestAt: last },
+      { database: 'ok', host: store.host, ingest, lastIngestAt: last, snapshot, lastSnapshotAt: snapAt },
       ingest === 'ok' ? 200 : 503,
       noStore,
     );

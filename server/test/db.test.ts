@@ -43,6 +43,7 @@ describe.skipIf(!url)('Supabase migrations (real Postgres)', () => {
       { jobname: 'ingest-feeds', schedule: '*/15 * * * *' },
       { jobname: 'ingest-health', schedule: '5,20,35,50 * * * *' },
       { jobname: 'prune-readings', schedule: '17 13 * * *' },
+      { jobname: 'snapshot-spots', schedule: '7 0-5,15-23 * * *' },
     ]);
     const secrets = await q(`select decrypted_secret from vault.decrypted_secrets where name = 'ingest_token'`);
     expect(secrets.rows).toHaveLength(1);
@@ -61,6 +62,8 @@ describe.skipIf(!url)('Supabase migrations (real Postgres)', () => {
     await expect(as(role, `insert into public.readings(feed, observed_at, payload) values ('buoy:1', now(), '{}')`)).rejects.toThrow(/permission denied/);
     await expect(as(role, `select public.verify_ingest_token('x')`)).rejects.toThrow(/permission denied/);
     await expect(as(role, `select public.prune_readings()`)).rejects.toThrow(/permission denied/);
+    await expect(as(role, 'select * from public.spot_snapshots')).rejects.toThrow(/permission denied/);
+    await expect(as(role, 'select * from public.field_reports')).rejects.toThrow(/permission denied/);
   });
 
   it('lets the server (service_role) read and write', async () => {
@@ -94,14 +97,44 @@ describe.skipIf(!url)('Supabase migrations (real Postgres)', () => {
     expect(bad.rows[0].ok).toBe(false);
   });
 
-  it('prunes readings older than 30 days only', async () => {
+  it('keeps readings and snapshots 400 days (13 months), and never prunes field reports', async () => {
     await q('begin');
-    await q(`insert into public.readings(feed, observed_at, payload) values ('buoy:1', now() - interval '31 days', '{}'), ('buoy:1', now() - interval '6 days', '{}')`);
+    await q(`insert into public.readings(feed, observed_at, payload) values ('buoy:1', now() - interval '401 days', '{}'), ('buoy:1', now() - interval '60 days', '{}')`);
+    await q(`insert into public.spot_snapshots(spot_id, taken_at, model_version, payload) values
+      ('olowalu', date_trunc('hour', now() - interval '401 days'), 'clarity-v0', '{}'),
+      ('olowalu', date_trunc('hour', now() - interval '60 days'), 'clarity-v0', '{}')`);
+    await q(`insert into public.field_reports(spot_id, observed_at, clarity, source) values ('olowalu', now() - interval '500 days', 3, 'import')`);
     const n = await q('select public.prune_readings() as n');
-    const left = await q('select count(*)::int as n from public.readings');
+    const left = await q(`select (select count(*) from public.readings)::int as r, (select count(*) from public.spot_snapshots)::int as s, (select count(*) from public.field_reports)::int as f`);
     await q('rollback');
-    expect(n.rows[0].n).toBe(1);
-    expect(left.rows[0].n).toBe(1);
+    expect(n.rows[0].n).toBe(2);
+    expect(left.rows[0]).toEqual({ r: 1, s: 1, f: 1 });
+  });
+
+  it('keeps one snapshot per spot per hour, on the hour', async () => {
+    await q('begin');
+    try {
+      await q(`insert into public.spot_snapshots(spot_id, taken_at, model_version, payload) values ('olowalu', '2026-12-17T19:00Z', 'clarity-v0', '{}')`);
+      const dup = await q(`insert into public.spot_snapshots(spot_id, taken_at, model_version, payload) values ('olowalu', '2026-12-17T19:00Z', 'clarity-v0', '{}') on conflict (spot_id, taken_at) do nothing`);
+      expect(dup.rowCount).toBe(0);
+    } finally {
+      await q('rollback');
+    }
+    await expect(q(`insert into public.spot_snapshots(spot_id, taken_at, model_version, payload) values ('olowalu', '2026-12-17T19:07Z', 'clarity-v0', '{}')`)).rejects.toThrow(/check/);
+  });
+
+  it('checks field reports: scale, something observed, tester code, no duplicates', async () => {
+    const ins = (cols: string, vals: string) => q(`insert into public.field_reports(spot_id, observed_at, source, ${cols}) values ('olowalu', '2026-12-15T19:30Z', 'field-check', ${vals}) on conflict do nothing`);
+    await expect(ins('clarity', '6')).rejects.toThrow(/check/);
+    await expect(ins('notes', `'nothing seen'`)).rejects.toThrow(/check/);
+    await expect(ins('clarity, reporter_code', `3, 'Kai Smith'`)).rejects.toThrow(/check/);
+    await q('begin');
+    try {
+      expect((await ins('clarity, reporter_code', `3, 't-abc123'`)).rowCount).toBe(1);
+      expect((await ins('clarity, reporter_code', `4, 't-abc123'`)).rowCount).toBe(0);
+    } finally {
+      await q('rollback');
+    }
   });
 
   it('ingest_health fails loudly unless the latest ingest call was 2xx', async () => {

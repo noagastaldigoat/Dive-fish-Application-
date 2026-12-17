@@ -120,9 +120,18 @@ Plus CI on every PR, a "Live feeds" workflow that checks every parser against to
 
 All of it runs on every pull request in GitHub Actions. Deploy steps are in [deploy-checklist.md](deploy-checklist.md).
 
+## Learning logs (backtesting, phase 1)
+
+The app can only learn from what it saved at the time, so two logs record it ([plan](https://claude.ai/artifact/2o7sSkAESQLbDTQZ8h2uJN)):
+
+- **`spot_snapshots`**: every hour from 5 AM to 7 PM Hawaii time, `/api/snapshot` (called by the `snapshot-spots` pg_cron job at :07) builds each spot's conditions exactly as the app shows them and saves the rating plus every input: source, time, age and staleness of each value, the SWAN swell and NWS wind forecasts at fixed lead times, the NWS surf forecast, alerts, runoff, tide and the warnings shown. `model_version` (`clarity-v0` today, in `server/lib/snapshot.ts`) says which rules produced it; bump it whenever the clarity rules change. One row per spot per hour; a rerun in the same hour adds nothing. Nothing is filled in afterwards, so a backtest sees only what was known then.
+- **`field_reports`**: what divers and fishermen saw (clarity on the app's 5-step scale, visibility in feet, waves, wind on the water, tide, water colour, what the app said). Testers are stored by a short code (`t-xxxxxx`, a hash of the name), never by name. Field-check messages are loaded with `npx tsx scripts/import-field-checks.ts < messages.txt > reports.sql`, then run in the Supabase SQL editor; re-running adds nothing twice.
+
+Raw readings and snapshots are kept 400 days (a season next to the one before); field reports are never pruned. Storage estimate: about 2.7 KB per snapshot × 22 spots × 15 hours × 365 days ≈ 330 MB a year before Postgres compression, plus about 95 MB of readings. That fits the free 500 MB plan for year one only with compression; move to Supabase Pro before the paid launch, as planned. `/api/health` reports `snapshot` age for information; it never fails the health check.
+
 ## Not built yet
 
-Rain gauges, user dive reports, and calibrating the clarity estimate.
+Rain gauges, in-app dive reports, scoring the snapshots against reports and measurements (phase 2), and calibrating the clarity estimate.
 
 ## NWS alerts
 

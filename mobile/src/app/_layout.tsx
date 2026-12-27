@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
@@ -6,6 +7,7 @@ import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fon
 import { View } from 'react-native';
 import { color } from '../design';
 import { AuthProvider } from '../lib/auth';
+import { finishLaunch, launchMounted } from '../lib/launch';
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -16,15 +18,24 @@ export default function RootLayout() {
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
   });
+  const ready = loaded || !!error;
+  const path = usePathname();
+  useEffect(() => {
+    if (!ready) return;
+    launchMounted();
+    // Home and spot pages end the launch screen themselves, once their data is in.
+    if (path !== '/' && !path.startsWith('/spot/')) finishLaunch();
+  }, [ready, path]);
+
   // Fall back to system fonts rather than block the app if fonts fail.
-  if (!loaded && !error) return <View style={{ flex: 1, backgroundColor: color.page }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: color.page }} />;
 
   return (
     <AuthProvider>
       <StatusBar style="dark" />
       {/* Screens draw their own top bars, as in the mockups. */}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page } }}>
-        <Stack.Screen name="index" options={{ title: 'Fish / Dive · Maui' }} />
+        <Stack.Screen name="index" options={{ title: 'Clearside · Maui' }} />
         <Stack.Screen name="spot/[id]" options={{ title: 'Spot' }} />
         <Stack.Screen name="clarity" options={{ title: 'How we estimate clarity' }} />
         <Stack.Screen name="about" options={{ title: 'Sources & safety' }} />

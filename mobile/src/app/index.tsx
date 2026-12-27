@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { getConditions, getSpots, API_URL } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { finishLaunch, launchProgress } from '../lib/launch';
 import { shortWind } from '../components/LiveCards';
 import type { Activity, Spot, SpotConditions } from '../lib/types';
 import { dayTimeHST } from '../lib/format';
@@ -45,16 +46,27 @@ export default function Home() {
       .then((r) => {
         setSpots(r.data.spots);
         if (r.offline) setOfflineSince(r.savedAt);
+        const total = r.data.spots.length;
+        let done = 0;
+        launchProgress(done, total);
+        if (!total) finishLaunch();
         r.data.spots.forEach((s) =>
           getConditions(s.id)
             .then((c) => {
               setConds((m) => ({ ...m, [s.id]: c.data }));
               if (c.offline) setOfflineSince((o) => o ?? c.savedAt);
             })
-            .catch(() => {}),
+            .catch(() => {})
+            .finally(() => {
+              launchProgress(++done, total);
+              if (done === total) finishLaunch();
+            }),
         );
       })
-      .catch(() => setError(`Can't reach the conditions server${API_URL ? ` at ${API_URL}` : ''}. Check your connection and pull to refresh.`));
+      .catch(() => {
+        setError(`Can't reach the conditions server${API_URL ? ` at ${API_URL}` : ''}. Check your connection and pull to refresh.`);
+        finishLaunch();
+      });
   }, []);
 
   const list = useMemo(() => {
@@ -76,7 +88,7 @@ export default function Home() {
     <Screen gap={20} top={24}>
       <View style={l.rowCenter}>
         <Text style={s.brand} accessibilityRole="header">
-          FISH <Text style={{ color: color.accent }}>/</Text> DIVE <Text style={s.brandSub}>Maui</Text>
+          Clearside <Text style={s.brandSub}>Maui</Text>
         </Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Link href="/account" asChild>

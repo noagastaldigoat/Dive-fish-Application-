@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { correctWalkForward, missedBig, pairUp, persistence, score, type Pair } from '../lib/backtest.js';
 import { clearCache } from '../lib/cache.js';
 import { buildConditions } from '../lib/conditions.js';
+import { fetchWindForecast } from '../lib/feeds/nws.js';
 import { fixtureFeeds } from '../lib/fixtureFeeds.js';
 import { snapshotHandler } from '../lib/handlers.js';
 import { checkSpot } from '../lib/releaseCheck.js';
@@ -76,6 +77,18 @@ describe('release check', () => {
     const c = await base();
     const w = (value: number) => ({ ...c.wind.forecast!, value, stale: false });
     expect(result({ ...c, wind: { ...c.wind, measured: w(30), forecast: w(5) } }, 'agree')).toMatchObject({ result: 'flag' });
+  });
+});
+
+describe('NWS wind forecast', () => {
+  it('tries once more after a 5xx, and not after other errors', async () => {
+    const point = JSON.stringify({ properties: { forecastGridData: 'https://api.weather.gov/gridpoints/HFO/1,1' } });
+    const f = vi.spyOn(globalThis, 'fetch');
+    f.mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(new Response(point)).mockResolvedValue(new Response('', { status: 404 }));
+    const r = await fetchWindForecast(20.8, -156.6, NOW);
+    expect(r).toMatchObject({ status: 'unavailable', error: expect.stringContaining('404') });
+    expect(f).toHaveBeenCalledTimes(3);
+    f.mockRestore();
   });
 });
 

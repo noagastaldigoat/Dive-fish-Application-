@@ -93,7 +93,9 @@ export function checkSpot(c: SpotConditions): SpotCheck[] {
   const b = own && !c.swell.significant?.stale ? c.swell.significant?.value : null;
   if (a != null && b != null) {
     compared++;
-    if (Math.abs(a - b) > WAVE_MIN_GAP_FT && Math.max(a, b) / Math.max(Math.min(a, b), 0.1) > WAVE_RATIO) gaps.push(`waves: model ${a} ft, buoy ${b} ft`);
+    // Smaller than the open-water buoy is normal (reefs and points shelter the
+    // spot). Much bigger is not.
+    if (a - b > WAVE_MIN_GAP_FT && a / Math.max(b, 0.1) > WAVE_RATIO) gaps.push(`waves: model ${a} ft, buoy ${b} ft`);
   }
   const wm = c.wind.measured && !c.wind.measured.stale ? c.wind.measured.value : null;
   const wf = c.wind.forecast?.value;

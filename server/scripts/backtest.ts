@@ -8,7 +8,7 @@
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { correctWalkForward, missedBig, pairUp, persistence, sameHours, score, type Point } from '../lib/backtest.js';
-import { buildConditions } from '../lib/conditions.js';
+import { buildConditions, liveFeeds, type Feeds } from '../lib/conditions.js';
 import { BUOYS, parseNdbcTable } from '../lib/feeds/ndbc.js';
 import { parseSwanCsv } from '../lib/feeds/swan.js';
 import { LEVEL_STATIONS } from '../lib/feeds/tides.js';
@@ -28,13 +28,21 @@ const signed = (n: number) => (n >= 0 ? '+' : '') + n.toFixed(1);
 // ---- 1. Every spot through the release check -------------------------------
 const results: { spot: string; island: IslandId; ms: number; bytes: number; checks: ReturnType<typeof checkSpot>; clarity: string | null }[] = [];
 const broke: string[] = [];
+// Keep the reason behind each missing forecast: the app only shows that it is missing.
+const reasons = new Map<string, string[]>();
+const note = (feed: string, spot: string, e?: string) => { if (e) reasons.set(`${feed}: ${e}`, [...(reasons.get(`${feed}: ${e}`) ?? []), spot]); };
+const feeds: Feeds = {
+  ...liveFeeds,
+  windForecast: async (s, n) => { const r = await liveFeeds.windForecast(s, n); note('wind forecast', s.id, r.error); return r; },
+  swan: async (s, n) => { const r = await liveFeeds.swan(s, n); note('wave model', s.id, r.error); return r; },
+};
 const queue = [...SPOTS];
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     for (let s = queue.shift(); s; s = queue.shift()) {
       const t = Date.now();
       try {
-        const c = await buildConditions(s, now);
+        const c = await buildConditions(s, now, feeds);
         results.push({ spot: s.id, island: s.island, ms: Date.now() - t, bytes: JSON.stringify(buildSnapshot(c)).length, checks: checkSpot(c), clarity: c.clarity?.display ?? null });
       } catch (e) {
         broke.push(`${s.id}: ${(e as Error).message}`);
@@ -59,6 +67,7 @@ for (const c of all.filter((x) => x.result === 'fail' || x.result === 'flag')) {
   groups.set(k, [...(groups.get(k) ?? []), c.spot]);
 }
 for (const [k, spots] of [...groups].sort()) say(`| ${k} | ${spots.join(', ')} |`);
+for (const [why, spots] of reasons) say(`- ${why} (${spots.length}: ${spots.join(', ')})`);
 for (const b of broke) say(`- did not build: ${b}`);
 
 // ---- 2. Forecast against measurement ---------------------------------------

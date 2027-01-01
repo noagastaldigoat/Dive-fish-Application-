@@ -1,71 +1,72 @@
 /**
- * Design tokens, taken from the approved mockups (server/mockups/*.html).
- * Every color, font and radius in the app should come from here so the app
- * and the mockups stay in step.
+ * Design tokens: the "Lava and lagoon" palette. Lava for text and buttons,
+ * foam and lagoon teals for water and data, hibiscus for "now" and warnings.
+ * Every color, font and radius in the app should come from here.
  */
 
 export const color = {
   // Surfaces
-  page: '#F4F7F8',
+  page: '#E3F5F3',
   card: '#FFFFFF',
-  sunken: '#F4F7F8', // tiles inside a card
-  sourcesCard: '#EEF3F5',
-  track: '#E2E9ED', // mode switch background
+  sunken: '#EEF7F6', // tiles inside a card
+  sourcesCard: '#F6FBFA',
+  track: '#C6ECE8', // mode switch background
 
   // Lines
-  border: '#DCE4E8',
-  borderStrong: '#C9D4DA',
-  divider: '#E6ECEF',
-  dashed: '#9FB2BC',
+  border: '#C5D3D6',
+  borderStrong: '#9FB4B8',
+  divider: '#DCE6E8',
+  dashed: '#7F979C',
 
   // Text
-  ink: '#0E1E2A',
-  inkSoft: '#33414A',
-  muted: '#4A5B66',
+  ink: '#1A1E24',
+  inkSoft: '#343B44',
+  muted: '#4C5661',
   onAccent: '#FFFFFF',
 
   // Brand
-  accent: '#0A6E7C',
-  accentDark: '#075561',
-  accentTint: '#E3F1F3',
+  accent: '#2A2F36',
+  accentDark: '#14171B',
+  accentTint: '#C6ECE8',
 
   // Reading kinds
-  measuredBg: '#E3F1F3',
-  measuredText: '#075561',
-  forecastBg: '#EBEEF7',
-  forecastText: '#33406E',
-  estimateBg: '#F6F2FB',
-  estimateText: '#5A3F8C',
-  estimateLine: '#6B4FA0',
-  estimateBorder: '#CFC2E6',
-  estimateTrack: '#DCD3EC',
+  measuredBg: '#C6ECE8',
+  measuredText: '#0B4F55',
+  forecastBg: '#E8ECEE',
+  forecastText: '#2A2F36',
+  estimateBg: '#EEF9F8',
+  estimateText: '#0B5D64',
+  estimateLine: '#1FA3AC',
+  estimateBorder: '#5CC6C6',
+  estimateTrack: '#C6ECE8',
 
   // Warnings
-  warnBg: '#FFF1E6',
-  warnText: '#9A3412',
-  warnInk: '#7C2D12',
-  warnBorder: '#E8A87C',
-  warnBorderSoft: '#F3C9A8',
-  danger: '#9A3412',
+  warnBg: '#FCEAF1',
+  warnText: '#A3134C',
+  warnInk: '#7D0F3B',
+  warnBorder: '#DE7FA6',
+  warnBorderSoft: '#F0BDD2',
+  danger: '#C2185B',
 
   // Tide chart
-  tideLine: '#0A6E7C',
-  tideFill: '#E3F1F3',
-  tideLineFish: '#1F4E79',
-  tideFillFish: '#DCE8F3',
-  night: '#EEF1F6',
+  tideLine: '#1FA3AC',
+  tideFill: '#C6ECE8',
+  tideLineFish: '#1FA3AC',
+  tideFillFish: '#C6ECE8',
+  night: '#E8ECEE',
+  now: '#C2185B',
 } as const;
 
-/** Murky → Excellent, as in the clarity scale on the mockups. */
-export const clarityColors = ['#8A6A3B', '#B9965E', '#4F9A93', '#8CC7DA', '#CFE9F3'] as const;
+/** Murky → Excellent: silt browns to lagoon teal. Always shown with the word. */
+export const clarityColors = ['#75695A', '#B0A48F', '#98DDD9', '#5CC6C6', '#1FA3AC'] as const;
 
 export const font = {
-  body: 'Inter_400Regular',
-  bodyMedium: 'Inter_500Medium',
-  bodySemi: 'Inter_600SemiBold',
-  bodyBold: 'Inter_700Bold',
-  display: 'SpaceGrotesk_700Bold',
-  displaySemi: 'SpaceGrotesk_600SemiBold',
+  body: 'IBMPlexSans_400Regular',
+  bodyMedium: 'IBMPlexSans_500Medium',
+  bodySemi: 'IBMPlexSans_600SemiBold',
+  bodyBold: 'IBMPlexSans_700Bold',
+  display: 'BaiJamjuree_700Bold',
+  displaySemi: 'BaiJamjuree_600SemiBold',
 } as const;
 
 export const radius = {

@@ -14,7 +14,7 @@ export function alertWhen(a: NwsAlert, now = new Date()): string {
 
 /**
  * NWS Honolulu watches, warnings and advisories for this spot, at the top of
- * the spot page. Warnings are solid red; watches and advisories orange.
+ * the spot page. Warnings are solid hibiscus; watches and advisories pale pink.
  */
 export function NwsAlerts({ alerts }: { alerts: AlertsSection | undefined }) {
   if (!alerts || alerts.items.length === 0) return null;

@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans';
+import { BaiJamjuree_600SemiBold, BaiJamjuree_700Bold } from '@expo-google-fonts/bai-jamjuree';
 import { View } from 'react-native';
 import { color } from '../design';
 import { AuthProvider } from '../lib/auth';
@@ -11,12 +11,12 @@ import { finishLaunch, launchMounted } from '../lib/launch';
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
+    IBMPlexSans_400Regular,
+    IBMPlexSans_500Medium,
+    IBMPlexSans_600SemiBold,
+    IBMPlexSans_700Bold,
+    BaiJamjuree_600SemiBold,
+    BaiJamjuree_700Bold,
   });
   const ready = loaded || !!error;
   const path = usePathname();

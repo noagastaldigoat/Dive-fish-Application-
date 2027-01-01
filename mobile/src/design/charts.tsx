@@ -156,16 +156,16 @@ export function TideCurve({
         ))}
         <Path d={area} fill={fill} />
         <Path d={line} fill="none" stroke={line_} strokeWidth={2.5} />
-        <Line x1={1} y1={2} x2={1} y2={base} stroke={color.ink} strokeWidth={1.5} strokeDasharray="3 3" />
-        <Circle cx={5} cy={nowY} r={5} fill={color.ink} />
+        <Line x1={1} y1={2} x2={1} y2={base} stroke={color.now} strokeWidth={1.5} strokeDasharray="3 3" />
+        <Circle cx={5} cy={nowY} r={5} fill={color.now} />
         <Line x1={0} y1={base} x2={width} y2={base} stroke={color.borderStrong} strokeWidth={1} />
         {fish && (
           <>
-            <SvgText x={2} y={base + 16} fontSize={11} fontWeight="700" fill={color.ink} fontFamily="Inter, sans-serif">
+            <SvgText x={2} y={base + 16} fontSize={11} fill={color.now} fontFamily={font.bodyBold}>
               now
             </SvgText>
             {ticks.map((tk) => (
-              <SvgText key={tk.tm} x={x(tk.tm) - 8} y={base + 16} fontSize={11} fill={color.muted} fontFamily="Inter, sans-serif">
+              <SvgText key={tk.tm} x={x(tk.tm) - 8} y={base + 16} fontSize={11} fill={color.muted} fontFamily={font.body}>
                 {tk.label}
               </SvgText>
             ))}

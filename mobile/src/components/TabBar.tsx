@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HomeIcon, MenuIcon, StarIcon, color, font } from '../design';
+import { HomeIcon, MapIcon, MenuIcon, StarIcon, color, font } from '../design';
 
-/** Maps and Alerts join when those pages are built. */
+/** Alerts joins when that page is built. */
 const TABS = [
   { href: '/', label: 'Home', Icon: HomeIcon },
+  { href: '/map', label: 'Map', Icon: MapIcon },
   { href: '/favorites', label: 'Favorites', Icon: StarIcon },
   { href: '/more', label: 'More', Icon: MenuIcon },
 ] as const;

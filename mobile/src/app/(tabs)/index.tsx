@@ -8,7 +8,7 @@ import { dayTimeHST } from '../../lib/format';
 import { ISLANDS, DEFAULT_ISLAND, isIsland, islandName, islandOf, plain, saveIsland, savedIsland } from '../../lib/islands';
 import { finishLaunch, launchProgress } from '../../lib/launch';
 import { setMode, useMode } from '../../lib/prefs';
-import { CLARITY_FT, SORTS, areaName, bestRating, headline, slotAt, slotLabel, sortSpots, surfText, turning, type Sort } from '../../lib/rank';
+import { CLARITY_FT, SORTS, areaName, bestRating, headline, slotAt, slotLabel, sortSpots, spotAlert, surfText, turning, type Sort } from '../../lib/rank';
 import type { Activity, IslandId, NwsAlert, Spot, SpotConditions } from '../../lib/types';
 import { useConditions, useSpots } from '../../lib/useConditions';
 import {
@@ -238,9 +238,7 @@ function SpotRow({ spot, c, done, mode, slotKey, showIsland }: { spot: Spot; c?:
   const o = slotAt(c, slotKey);
   const r = o?.rating[mode] ?? null;
   const word = r ?? (c || done ? 'Not rated' : 'Checking…');
-  // Small craft advisories are about boats and up most of the year; the banner above still lists them.
-  // And an alert for other shores in the same wide zone isn't about this spot.
-  const alert = r !== 'Rough' ? undefined : c?.alerts?.items.find((a) => !SMALL_CRAFT.test(a.event));
+  const alert = spotAlert(c, r);
   const see = o?.clarity ? CLARITY_FT[o.clarity] : '–';
   const wind = o?.wind ? String(o.wind.mph) : '–';
   const surf = surfText(o);

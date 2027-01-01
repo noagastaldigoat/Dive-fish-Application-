@@ -6,7 +6,7 @@ const SOURCES = [
   ['NOAA tides', 'High and low tide predictions from the NOAA station closest to each spot. Measured water level comes from the nearest tide gauge on the same island; Molokaʻi and Lānaʻi have none.'],
   ['NWS surf forecast', 'The official surf height forecast for each shore of Kauaʻi, Oʻahu, Maui and Hawaiʻi Island, issued twice a day. Face height on exposed shores, the number lifeguards and locals use. NWS does not issue one for Molokaʻi or Lānaʻi.'],
   ['Sun & moon', 'Sunrise, sunset and moon phase, calculated for each spot.'],
-  ['PacIOOS SWAN', 'Wave model for each spot, about 500 m detail: the swell actually reaching that bay. Used for clarity wherever no local buoy is reporting.'],
+  ['PacIOOS SWAN', 'Wave model for each spot, about 500 m detail: the swell actually reaching that bay. Used for clarity wherever no local buoy is reporting, and for the swell arrows on the map.'],
   ['NWS Honolulu', 'Hourly wind forecast with gusts for each spot, and the official High Surf, Wind, Flood and Small Craft watches, warnings and advisories for each spot\'s shore and coastal waters.'],
   ['Wind stations', 'Measured wind and gusts from the nearest reporting station on the same island.'],
   ['USGS stream gauges', 'Stream flow near each spot, turned into a runoff level and used in the clarity estimate. NWS rain gauges are coming.'],
@@ -20,6 +20,8 @@ const CREDITS = [
   'Wind, forecasts and alerts: NOAA National Weather Service, Honolulu.',
   'Wind stations: Hawaiʻi Mesonet (University of Hawaiʻi) and NOAA, via the National Weather Service.',
   'Stream flow: U.S. Geological Survey (USGS) Water Data.',
+  'Map coastline: GSHHG, Paul Wessel and Walter H. F. Smith, GNU LGPL. Not for navigation.',
+  'Satellite and road maps: USGS The National Map, with photos from USDA and USGS. The photos are older and do not show current conditions.',
 ] as const;
 
 export default function About() {

@@ -90,6 +90,30 @@ export const HomeIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
   </Svg>
 );
 
+export const MapIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M3.5 6.5l5.5-2.5 6 2.5 5.5-2.5v13.5l-5.5 2.5-6-2.5-5.5 2.5zM9 4v13.5M15 6.5v13.5" />
+  </Svg>
+);
+
+export const PlusIcon = ({ size = 22, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+
+export const MinusIcon = ({ size = 22, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M5 12h14" />
+  </Svg>
+);
+
+export const CloseIcon = ({ size = 22, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M6 6l12 12M18 6L6 18" />
+  </Svg>
+);
+
 export const StarIcon = ({ size = 24, color, strokeWidth = 2, filled = false }: P & { filled?: boolean }) => (
   <Svg {...base(size, color, strokeWidth)} fill={filled ? color : 'none'}>
     <Path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z" />

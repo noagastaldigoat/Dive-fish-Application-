@@ -45,5 +45,10 @@ export function toggleFavorite(id: string) {
   favorites.set(now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
 }
 
+export type MapStyle = 'satellite' | 'roads' | 'chart';
+const mapStyle = stored<MapStyle>('mapStyle', 'satellite', (v): v is MapStyle => v === 'satellite' || v === 'roads' || v === 'chart');
+export const useMapStyle = mapStyle.use;
+export const setMapStyle = mapStyle.set;
+
 export const useMode = mode.use;
 export const setMode = mode.set;

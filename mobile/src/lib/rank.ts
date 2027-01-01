@@ -56,7 +56,7 @@ const hstDay = (ms: number) => Math.floor((ms + HST) / 86_400_000);
 const hour = (iso: string) => timeHST(iso).replace(':00', '').toUpperCase();
 
 /** "Now" or "1 PM", and "Today" or the weekday. */
-export function slotLabel(o: OutlookSlot, now = Date.now()): { top: string; day: string; spoken: string } {
+export function slotLabel(o: Pick<OutlookSlot, 'time' | 'now'>, now = Date.now()): { top: string; day: string; spoken: string } {
   if (o.now) return { top: 'Now', day: 'Today', spoken: 'now' };
   const t = Date.parse(o.time);
   const day = hstDay(t) === hstDay(now) ? 'Today' : DAYS[new Date(t + HST).getUTCDay()];
@@ -94,6 +94,15 @@ export function turning(c: SpotConditions | undefined, key: string, mode: Activi
   }
   return '';
 }
+
+const SMALL_CRAFT = /small craft/i;
+/**
+ * The official alert to show beside a spot. Small craft advisories are about
+ * boats and up most of the year, and an alert for other shores in the same
+ * wide zone isn't about this spot, so only alerts behind a Rough rating count.
+ */
+export const spotAlert = (c: SpotConditions | undefined, r: Rating | null) =>
+  r !== 'Rough' ? undefined : c?.alerts?.items.find((a) => !SMALL_CRAFT.test(a.event));
 
 export const surfText = (o: OutlookSlot | undefined) => (!o?.surf ? '–' : o.surf.lo === o.surf.hi ? `${o.surf.hi}` : `${o.surf.lo}–${o.surf.hi}`);
 export const CLARITY_FT = { Murky: '<5', Poor: '5–15', Fair: '15–30', Good: '30–50', Excellent: '50+' } as const;

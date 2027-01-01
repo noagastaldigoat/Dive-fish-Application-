@@ -54,6 +54,21 @@ export const getSpots = () => getWithOfflineCopy<{ spots: Spot[] }>('/api/spots'
 export const getConditions = (id: string) =>
   getWithOfflineCopy<SpotConditions>(`/api/conditions?spot=${encodeURIComponent(id)}`);
 
+export type SwellArea = 'kauai' | 'oahu' | 'maui' | 'hawaii';
+/** Swell over the water around an island (same shape as mapHandler in server/lib/handlers.ts). */
+export interface SwellMap {
+  area: SwellArea;
+  slots: { time: string; now: boolean }[];
+  /** points: [lat, lon, height ft, peak period s, direction it comes from in degrees]. */
+  swell: { status: string; time: string | null; points: [number, number, number, number | null, number][] };
+}
+/** Not kept for offline use: an old swell map looks just like a current one. */
+export async function getSwellMap(area: SwellArea, slot: string): Promise<SwellMap> {
+  const res = await fetch(`${API_URL}/api/map?area=${area}${slot === 'now' ? '' : `&t=${encodeURIComponent(slot)}`}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as SwellMap;
+}
+
 /** One Hawaii day of the 7-day history (same shape as server/lib/history.ts). */
 export interface HistoryDay {
   date: string; // YYYY-MM-DD, Hawaii

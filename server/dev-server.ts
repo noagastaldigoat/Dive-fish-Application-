@@ -3,7 +3,7 @@
  * Serves the same handlers Vercel will run in production.
  */
 import { createServer } from 'node:http';
-import { conditionsHandler, healthHandler, historyHandler, ingestHandler, snapshotHandler, spotsHandler } from './lib/handlers.js';
+import { conditionsHandler, healthHandler, historyHandler, ingestHandler, mapHandler, snapshotHandler, spotsHandler } from './lib/handlers.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 
@@ -13,6 +13,7 @@ createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/spots') out = spotsHandler();
     else if (url.pathname === '/api/conditions') out = await conditionsHandler(new Request(url));
+    else if (url.pathname === '/api/map') out = await mapHandler(new Request(url));
     else if (url.pathname === '/api/history') out = await historyHandler(new Request(url));
     else if (url.pathname === '/api/health') out = await healthHandler();
     else if (url.pathname === '/api/ingest')

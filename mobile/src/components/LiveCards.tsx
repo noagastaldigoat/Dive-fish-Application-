@@ -37,16 +37,6 @@ function windParts(r: Reading | null) {
   return { value: `${Math.round(r.value)}`, detail: [gust && `gusts ${gust}`, dir].filter(Boolean).join(' · '), deg: i < 0 ? null : i * 22.5 };
 }
 
-/** Short wind text for the spot cards on Home: "12 NE" or "Calm". */
-export function shortWind(c: SpotConditions): string {
-  const r = c.wind?.measured && !c.wind.measured.stale ? c.wind.measured : c.wind?.forecast ?? c.wind?.measured ?? null;
-  const p = windParts(r);
-  if (!p) return '–';
-  if (p.value === 'Calm') return 'Calm';
-  const dir = p.detail.split(' · ').pop();
-  return `${p.value} mph${dir && !dir.startsWith('gusts') ? ` ${dir}` : ''}`;
-}
-
 function WindTile({ r, chip, sub }: { r: Reading | null; chip: React.ReactNode; sub: string }) {
   const p = windParts(r);
   return (

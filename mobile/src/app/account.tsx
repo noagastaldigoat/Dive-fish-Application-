@@ -1,8 +1,7 @@
 /** Sign in / account. Signing in is optional; every other screen works signed out. */
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BackIcon, Body, Card, Display, Label, Screen, Src, color, font, radius } from '../design';
+import { BackLink, Body, Card, Display, Label, Screen, Src, color, font, radius } from '../design';
 import { isValidEmail, useAuth } from '../lib/auth';
 
 function readLinkError(): string | null {
@@ -37,10 +36,7 @@ export default function Account() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back}>
-        <BackIcon color={color.accent} />
-        <Text style={s.backText}>Back</Text>
-      </Pressable>
+      <BackLink href="/more" />
       <Display style={{ fontSize: 30, lineHeight: 33 }}>{signedInAs ? 'Your account' : 'Sign in'}</Display>
 
       <Card>
@@ -97,14 +93,12 @@ export default function Account() {
         ) : null}
       </Card>
 
-      <Src style={{ textAlign: 'center' }}>Signing in is optional. Conditions work the same either way; your account will hold saved spots later.</Src>
+      <Src style={{ textAlign: 'center' }}>Signing in is optional. Conditions work the same either way; your favorites stay on this phone for now.</Src>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  back: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
-  backText: { fontFamily: font.bodySemi, fontSize: 16, color: color.accent },
   p: { fontSize: 14, lineHeight: 21, color: color.inkSoft },
   strong: { fontFamily: font.bodySemi, fontSize: 17 },
   fieldLabel: { fontFamily: font.bodySemi, fontSize: 14, color: color.ink },

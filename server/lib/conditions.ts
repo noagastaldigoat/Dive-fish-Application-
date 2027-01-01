@@ -10,7 +10,8 @@ import { fetchSwan, swanNow, type SwanForecast } from './feeds/swan.js';
 import { WIND_STATIONS, fetchStationWind, fetchWindForecast, type WindForecast, type WindObservation } from './feeds/nws.js';
 import { fetchStreamFlow, runoffLevel, type StreamFlow } from './feeds/usgs.js';
 import { alertsForSpot, fetchAlerts, type ParsedAlert } from './feeds/alerts.js';
-import { buildRunoff, buildSwellForecast, buildWind, swanAsObservation, windStationsByDistance } from './sections.js';
+import { WIND_FORECAST_STALE_HOURS, buildRunoff, buildSwellForecast, buildWind, swanAsObservation, windStationsByDistance } from './sections.js';
+import { buildOutlook } from './outlook.js';
 import { M_TO_FT, ageHours, compassToDeg, degToCompass } from './util.js';
 
 export const DISCLAIMER =
@@ -258,9 +259,32 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
   const nowIso = now.toISOString();
   const next = (tides.data ?? []).filter((t) => t.time >= nowIso).slice(0, 4);
 
+  // ---- Outlook (Good / Fair / Rough) --------------------------------------
+  const gustFrom = extras.wind?.kind === 'measured' ? wind.section.measured : wind.section.forecast;
+  // A forecast still counts while its feed is briefly down; an old issue does not.
+  const windFcOld = (ageHours(windFc.data?.updatedAt ?? null, now) ?? 0) > WIND_FORECAST_STALE_HOURS;
+  const outlook = buildOutlook({
+    spot,
+    now,
+    current: {
+      // An old buoy reading is shown, marked old, on the spot page; it is not enough to rank spots by.
+      clarity: swanHour || !buoyStale ? (clarity?.value ?? null) : null,
+      wind: extras.wind?.kind === 'forecast' && windFcOld ? null : extras.wind,
+      gustMph: Number(/gusts (\d+)/.exec(gustFrom?.display ?? '')?.[1]) || null,
+      surf: surfNow?.range ?? null,
+    },
+    swan: swanHour ? swan.data : null,
+    windForecast: windFcOld ? null : windFc.data,
+    surfTable: surf.now?.stale ? null : surfTable,
+    runoff: extras.runoff,
+    alerts: alerts.items,
+    alertsChecked: alerts.status === 'ok',
+  });
+
   return {
     spot,
     generatedAt: nowIso,
+    outlook,
     clarity,
     swell,
     tide: { now: tideNow, next, source: tideSource(tideStation), status: tides.status },

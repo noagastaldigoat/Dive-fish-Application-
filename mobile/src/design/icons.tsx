@@ -83,3 +83,39 @@ export const UserIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
     <Path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />
   </Svg>
 );
+
+export const HomeIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+  </Svg>
+);
+
+export const StarIcon = ({ size = 24, color, strokeWidth = 2, filled = false }: P & { filled?: boolean }) => (
+  <Svg {...base(size, color, strokeWidth)} fill={filled ? color : 'none'}>
+    <Path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z" />
+  </Svg>
+);
+
+export const MenuIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M4 7h16M4 12h16M4 17h16" />
+  </Svg>
+);
+
+export const ChevronDown = ({ size = 18, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M6 9l6 6 6-6" />
+  </Svg>
+);
+
+export const ChevronRight = ({ size = 18, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M9 6l6 6-6 6" />
+  </Svg>
+);
+
+export const CheckIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}>
+    <Path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Svg>
+);

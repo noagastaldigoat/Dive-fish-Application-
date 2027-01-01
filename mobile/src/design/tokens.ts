@@ -60,6 +60,13 @@ export const color = {
 /** Murky → Excellent: silt browns to lagoon teal. Always shown with the word. */
 export const clarityColors = ['#75695A', '#B0A48F', '#98DDD9', '#5CC6C6', '#1FA3AC'] as const;
 
+/** Our Good / Fair / Rough estimate. Always shown with the word or a key. */
+export const ratingColor = {
+  Good: { bg: '#5CC6C6', fg: '#1A1E24' },
+  Fair: { bg: '#D9CDB8', fg: '#1A1E24' },
+  Rough: { bg: '#75695A', fg: '#FFFFFF' },
+} as const;
+
 export const font = {
   body: 'IBMPlexSans_400Regular',
   bodyMedium: 'IBMPlexSans_500Medium',

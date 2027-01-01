@@ -171,6 +171,21 @@ export interface SurfSection {
   note?: string;
 }
 
+/** Our estimate for one activity at one time. Never means "safe". */
+export type Rating = 'Good' | 'Fair' | 'Rough';
+
+/** One step of Home's time strip: now, then the next daytime planning hours. */
+export interface OutlookSlot {
+  time: string; // ISO UTC
+  now: boolean;
+  /** null = not enough data to rate it. */
+  rating: Record<Activity, Rating | null>;
+  clarity: ClarityEstimate['rating'] | null;
+  wind: { mph: number; gustMph: number | null; directionDeg: number | null; kind: 'measured' | 'forecast' } | null;
+  /** NWS face height on the spot's shore; null where NWS gives none. */
+  surf: { lo: number; hi: number } | null;
+}
+
 export interface SpotConditions {
   spot: Spot;
   generatedAt: string;
@@ -203,6 +218,8 @@ export interface SpotConditions {
     moonIllumination: number;
     source: Source;
   };
+  /** Good / Fair / Rough now and for the next planning hours. */
+  outlook: OutlookSlot[];
   /** Feeds that are down or stale, so the app can show a banner. */
   warnings: string[];
   disclaimer: string;

@@ -190,7 +190,7 @@ export function SwellForecast({ c }: { c: SpotConditions }) {
           })}
         </View>
       )}
-      <Src>{fc?.source.name ?? 'PacIOOS SWAN Maui'} · wave model, not a measurement</Src>
+      <Src>{fc?.source.name ?? 'PacIOOS SWAN'} · wave model, not a measurement</Src>
     </View>
   );
 }

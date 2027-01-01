@@ -69,8 +69,12 @@ describe('/api/ingest', () => {
     expect(body.feeds['wind:PHOG']).toBe('ok');
     expect(body.feeds['wind:P36']).toBe('unavailable');
     expect(body.feeds['stream:16620000']).toBe('ok');
-    // 4 working buoys + water level + 5 working wind stations + 3 streams; tide predictions are not history.
-    expect(store.rows.size).toBe(13);
+    // Other islands' wind and streams are fetched on demand, not every 15 min.
+    expect(body.feeds['tides:1617760']).toBe('ok');
+    expect(body.feeds['wind:PHTO']).toBeUndefined();
+    expect(body.feeds['stream:16103000']).toBeUndefined();
+    // 7 working buoys + 6 water levels + 5 working wind stations + 3 streams; tide predictions are not history.
+    expect(store.rows.size).toBe(21);
   });
 
   it('fails closed with 503 (not 401) if the database is unreachable', async () => {

@@ -7,6 +7,7 @@ import { HistoryCard, RunoffCard, SwellForecast, WindCard } from '../../componen
 import { NwsAlerts, alertsSourceRow } from '../../components/NwsAlerts';
 import type { Activity, ClarityEstimate, Reading, SpotConditions } from '../../lib/types';
 import { ageLabel, dayTimeHST, timeHST } from '../../lib/format';
+import { islandName, islandOf } from '../../lib/islands';
 import { CLARITY_RANGE, facing, reasonEffect, shortTime, swellParts, usesBackupBuoy, type Effect } from '../../lib/present';
 import {
   BackLink,
@@ -80,7 +81,7 @@ export default function SpotScreen() {
           <View>
             <Display heading style={{ fontSize: 30, lineHeight: 33 }}>{c.spot.name}</Display>
             <Src style={{ fontSize: 13, marginTop: 4 }}>
-              {c.spot.area} · {facing(c.spot)} · {dayTimeHST(c.generatedAt).replace(/^Today /, 'today ')}
+              {islandName(islandOf(c.spot))} · {c.spot.area} · {facing(c.spot)} · {dayTimeHST(c.generatedAt).replace(/^Today /, 'today ')}
             </Src>
             {state.offline || c.warnings.length ? null : (
               <View style={s.liveRow}>
@@ -418,7 +419,7 @@ function SourcesCard({ c }: { c: SpotConditions }) {
   const rows: { name: string; url: string; status: string; ok: boolean }[] = [];
   if (swell) rows.push({ name: swell.source.name, url: swell.source.url, status: swell.stale ? `${ageLabel(swell.ageHours).replace(' ago', ' old')} ⚠` : `${timeHST(swell.observedAt).toUpperCase()} ✓`, ok: !swell.stale });
   rows.push({ name: `NOAA tides, ${c.tide.source.name.replace(/^NOAA CO-OPS · /, '').replace(/ \(.*\)$/, '')}`, url: c.tide.source.url, status: c.tide.next.length ? 'predicted ✓' : 'unavailable ⚠', ok: c.tide.next.length > 0 });
-  if (c.tide.now) rows.push({ name: 'NOAA water level, Kahului', url: c.tide.now.source.url, status: c.tide.now.stale ? `${ageLabel(c.tide.now.ageHours).replace(' ago', ' old')} ⚠` : `${timeHST(c.tide.now.observedAt).toUpperCase()} ✓`, ok: !c.tide.now.stale });
+  if (c.tide.now) rows.push({ name: c.tide.now.source.name, url: c.tide.now.source.url, status: c.tide.now.stale ? `${ageLabel(c.tide.now.ageHours).replace(' ago', ' old')} ⚠` : `${timeHST(c.tide.now.observedAt).toUpperCase()} ✓`, ok: !c.tide.now.stale });
   const add = (r: Reading<unknown> | null | undefined, name?: string) => {
     if (!r || rows.some((x) => x.name === (name ?? r.source.name))) return;
     const when = r.kind === 'forecast' ? 'forecast' : timeHST(r.observedAt).toUpperCase();

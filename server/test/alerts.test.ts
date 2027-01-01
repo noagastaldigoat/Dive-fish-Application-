@@ -1,3 +1,4 @@
+import { island } from '../lib/islands.js';
 import { describe, expect, it } from 'vitest';
 import { alertLevel, alertsForSpot, nearPolygon, parseAlerts, sentenceCase, type ParsedAlert } from '../lib/feeds/alerts.js';
 import { buildAlerts, buildConditions, type Feeds } from '../lib/conditions.js';
@@ -96,9 +97,9 @@ describe('alertsForSpot: which Maui spots the 2026-12-04 advisories reach', () =
     expect(a).not.toHaveProperty('polygons');
   });
 
-  it('every spot has a shore or water zone and Maui County', () => {
+  it('every spot has a shore or water zone and its county', () => {
     for (const s of SPOTS) {
-      expect(s.alertZones).toContain('HIC009');
+      expect(s.alertZones).toContain(island(s.island).countyZone);
       expect(s.alertZones.some((z) => z.startsWith('PHZ'))).toBe(true);
     }
   });

@@ -14,6 +14,7 @@
  * how far it is from the spot.
  */
 import type { FeedResult, Source } from '../types.js';
+import type { IslandId } from '../islands.js';
 import { fetchText } from '../util.js';
 
 const API = 'https://api.weather.gov';
@@ -22,15 +23,77 @@ export const KT_TO_MPH = 1.15078;
 /** Stations report hourly or faster, but api.weather.gov can lag ~1 h. */
 export const WIND_STALE_HOURS = 3;
 
-export const WIND_STATIONS: Record<string, { name: string; lat: number; lon: number }> = {
-  // NWS airport (ASOS): the reference station, always tried last if nothing nearer reports.
-  PHOG: { name: 'Kahului Airport', lat: 20.8925, lon: -156.43694 },
-  // Coastal stations that api.weather.gov also serves (Hawaii Mesonet, NOS, refuge).
-  '055HI': { name: 'Olowalu (Hawaii Mesonet)', lat: 20.8208, lon: -156.6152 },
-  '059HI': { name: 'Honolua (Hawaii Mesonet)', lat: 21.0012, lon: -156.6227 },
-  KPDH1: { name: 'Keālia Pond NWR', lat: 20.79492, lon: -156.4668 },
-  P36: { name: 'Māʻalaea Bay', lat: 20.7903, lon: -156.5139 },
-  KLIH1: { name: 'Kahului Harbor', lat: 20.895, lon: -156.47667 },
+export interface WindStation {
+  name: string;
+  island: IslandId;
+  lat: number;
+  lon: number;
+  /** Airport (ASOS/AWOS): the last resort on its island, whatever the distance. */
+  airport?: boolean;
+}
+
+/**
+ * Stations run by agencies, universities and utilities that api.weather.gov
+ * also serves. Hobby stations and ridge-top ones are left out on purpose.
+ */
+export const WIND_STATIONS: Record<string, WindStation> = {
+  // Maui
+  PHOG: { name: 'Kahului Airport', island: 'maui', lat: 20.8925, lon: -156.43694, airport: true },
+  '055HI': { name: 'Olowalu (Hawaii Mesonet)', island: 'maui', lat: 20.8208, lon: -156.6152 },
+  '059HI': { name: 'Honolua (Hawaii Mesonet)', island: 'maui', lat: 21.0012, lon: -156.6227 },
+  KPDH1: { name: 'Keālia Pond NWR', island: 'maui', lat: 20.79492, lon: -156.4668 },
+  P36: { name: 'Māʻalaea Bay', island: 'maui', lat: 20.7903, lon: -156.5139 },
+  KLIH1: { name: 'Kahului Harbor', island: 'maui', lat: 20.895, lon: -156.47667 },
+  // Kauaʻi
+  PHLI: { name: 'Līhuʻe Airport', island: 'kauai', lat: 21.9839, lon: -159.3411, airport: true },
+  PHBK: { name: 'Barking Sands', island: 'kauai', lat: 22.0364, lon: -159.7864, airport: true },
+  '024HI': { name: 'Limahuli (Hawaii Mesonet)', island: 'kauai', lat: 22.2198, lon: -159.5752 },
+  '014HI': { name: 'Waipā (Hawaii Mesonet)', island: 'kauai', lat: 22.2026, lon: -159.5188 },
+  HLIH1: { name: 'Hanalei NWR', island: 'kauai', lat: 22.2042, lon: -159.4744 },
+  '065HI': { name: 'Keālia (Hawaii Mesonet)', island: 'kauai', lat: 22.128, lon: -159.3364 },
+  NWWH1: { name: 'Nāwiliwili Harbor', island: 'kauai', lat: 21.9544, lon: -159.3561 },
+  '044HI': { name: 'Lāwaʻi (Hawaii Mesonet)', island: 'kauai', lat: 21.9053, lon: -159.5104 },
+  PAKH1: { name: 'Port Allen', island: 'kauai', lat: 21.8961, lon: -159.6028 },
+  // Oʻahu
+  PHNL: { name: 'Honolulu Airport', island: 'oahu', lat: 21.3275, lon: -157.9431, airport: true },
+  PHJR: { name: 'Kalaeloa Airport', island: 'oahu', lat: 21.3083, lon: -158.0681, airport: true },
+  PHNG: { name: 'Kāneʻohe Marine Base', island: 'oahu', lat: 21.4539, lon: -157.7656, airport: true },
+  '071HE': { name: 'Kalanianaʻole Hwy, Hanauma (Hawaiian Electric)', island: 'oahu', lat: 21.2748, lon: -157.6996 },
+  '065HE': { name: 'Makapuʻu (Hawaiian Electric)', island: 'oahu', lat: 21.2963, lon: -157.668 },
+  '082HI': { name: 'Diamond Head side (Hawaii Mesonet)', island: 'oahu', lat: 21.2722, lon: -157.7999 },
+  OOUH1: { name: 'Honolulu Harbor', island: 'oahu', lat: 21.3067, lon: -157.867 },
+  '127HE': { name: 'Nānākuli (Hawaiian Electric)', island: 'oahu', lat: 21.3832, lon: -158.1317 },
+  '017HE': { name: 'Waiʻanae (Hawaiian Electric)', island: 'oahu', lat: 21.4524, lon: -158.1886 },
+  '020HE': { name: 'Mākaha (Hawaiian Electric)', island: 'oahu', lat: 21.4742, lon: -158.2048 },
+  DLGH1: { name: 'Dillingham Airfield', island: 'oahu', lat: 21.5719, lon: -158.1986 },
+  '121HE': { name: 'Waialua (Hawaiian Electric)', island: 'oahu', lat: 21.5687, lon: -158.1286 },
+  '080HI': { name: 'Lāʻie (Hawaii Mesonet)', island: 'oahu', lat: 21.6457, lon: -157.9307 },
+  MOKH1: { name: 'Mokuoloʻe, Kāneʻohe Bay', island: 'oahu', lat: 21.4331, lon: -157.79 },
+  BELH1: { name: 'Bellows, Waimānalo', island: 'oahu', lat: 21.3667, lon: -157.7167 },
+  // Molokaʻi
+  PHMK: { name: 'Molokaʻi Airport', island: 'molokai', lat: 21.15, lon: -157.1, airport: true },
+  '030HI': { name: 'Keōpukaloa (Hawaii Mesonet)', island: 'molokai', lat: 21.1453, lon: -156.7295 },
+  '031HI': { name: 'Honoulimaloʻo (Hawaii Mesonet)', island: 'molokai', lat: 21.1314, lon: -156.7586 },
+  '101HE': { name: 'Kaunakakai (Hawaiian Electric)', island: 'molokai', lat: 21.0839, lon: -157.0097 },
+  '104HE': { name: 'Kaluakoʻi (Hawaiian Electric)', island: 'molokai', lat: 21.1867, lon: -157.2392 },
+  // Lānaʻi
+  PHNY: { name: 'Lānaʻi Airport', island: 'lanai', lat: 20.7856, lon: -156.9514, airport: true },
+  '122HE': { name: 'Kaumālapaʻu Hwy (Hawaiian Electric)', island: 'lanai', lat: 20.8096, lon: -156.9281 },
+  // Hawaiʻi Island
+  PHKO: { name: 'Kona Airport', island: 'hawaii', lat: 19.7408, lon: -156.0506, airport: true },
+  PHTO: { name: 'Hilo Airport', island: 'hawaii', lat: 19.7222, lon: -155.0558, airport: true },
+  '118HE': { name: 'North Kohala (Hawaiian Electric)', island: 'hawaii', lat: 20.194, lon: -155.8826 },
+  KWHH1: { name: 'Kawaihae Harbor', island: 'hawaii', lat: 20.0366, lon: -155.8294 },
+  '058HE': { name: 'Puakō (Hawaiian Electric)', island: 'hawaii', lat: 19.9776, lon: -155.8268 },
+  KHOH1: { name: 'Kaloko-Honokōhau', island: 'hawaii', lat: 19.6728, lon: -156.0203 },
+  '042HE': { name: 'Kailua-Kona (Hawaiian Electric)', island: 'hawaii', lat: 19.6285, lon: -155.9725 },
+  '109HE': { name: 'Kainaliu (Hawaiian Electric)', island: 'hawaii', lat: 19.512, lon: -155.9265 },
+  PHRH1: { name: 'Puʻuhonua o Hōnaunau', island: 'hawaii', lat: 19.4219, lon: -155.9074 },
+  SOPH1: { name: 'South Point', island: 'hawaii', lat: 18.9928, lon: -155.6683 },
+  '018HI': { name: 'Kaiholena (Hawaii Mesonet)', island: 'hawaii', lat: 19.1689, lon: -155.5704 },
+  '047HI': { name: 'Pāhoa (Hawaii Mesonet)', island: 'hawaii', lat: 19.5012, lon: -154.9437 },
+  ILOH1: { name: 'Hilo Harbor', island: 'hawaii', lat: 19.7303, lon: -155.0558 },
+  '006HI': { name: 'Laupāhoehoe (Hawaii Mesonet)', island: 'hawaii', lat: 19.964, lon: -155.25 },
 };
 
 /** Past this distance a station says little about wind at the spot; skip it. */

@@ -16,10 +16,14 @@ import { compassToDeg, fetchText } from '../util.js';
 export const BUOYS: Record<string, { name: string; cdip: string }> = {
   '51205': { name: 'Pauwela buoy, Maui', cdip: '187' },
   '51213': { name: 'Lanai Southwest buoy', cdip: '239' },
-  // Backups on other islands
+  // Oʻahu: own buoys there, backups for Maui
   '51201': { name: 'Waimea Bay buoy, Oahu', cdip: '106' },
   '51202': { name: 'Mokapu Point buoy, Oahu', cdip: '098' },
   '51211': { name: 'Pearl Harbor buoy, Oahu', cdip: '233' },
+  '51212': { name: 'Barbers Point buoy, Oahu', cdip: '238' },
+  // Offline on 2026-12-31 (51208 no file, 51206 silent since Dec 12); used again as soon as they report.
+  '51208': { name: 'Hanalei buoy, Kauai', cdip: '202' },
+  '51206': { name: 'Hilo buoy, Hawaii Island', cdip: '188' },
 };
 
 /** A Waverider reports every 30 min; older than this and we call it stale. */

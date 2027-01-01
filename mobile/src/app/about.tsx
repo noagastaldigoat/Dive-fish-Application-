@@ -2,13 +2,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BackLink, Body, Card, Chip, Display, Label, Screen, color, font } from '../design';
 
 const SOURCES = [
-  ['CDIP / NDBC wave buoys', "Measured swell every 30 min. Maui's own buoys, Pauwela (51205) and Lāna'i SW (51213), are offline right now, so each spot leads with the wave model below and shows the nearest working Oahu buoy for reference only."],
-  ['NOAA tides', 'High and low tide predictions from the NOAA station closest to each spot: Lahaina for West Maui, Mākena for South Maui, Kahului Harbor for the north shore. Measured water level comes from Kahului, the only tide gauge on Maui.'],
-  ['NWS surf forecast', 'The official surf height forecast for each shore of Maui (north, west, south, east), issued twice a day. Face height on exposed shores, the number lifeguards and locals use.'],
+  ['CDIP / NDBC wave buoys', "Measured swell every 30 min. At the end of 2026 only the Oʻahu buoys were reporting; the ones off Kauaʻi, Maui, Lānaʻi and Hilo were not, and Kona and Kohala have none. Those spots lead with the wave model below."],
+  ['NOAA tides', 'High and low tide predictions from the NOAA station closest to each spot. Measured water level comes from the nearest tide gauge on the same island; Molokaʻi and Lānaʻi have none.'],
+  ['NWS surf forecast', 'The official surf height forecast for each shore of Kauaʻi, Oʻahu, Maui and Hawaiʻi Island, issued twice a day. Face height on exposed shores, the number lifeguards and locals use. NWS does not issue one for Molokaʻi or Lānaʻi.'],
   ['Sun & moon', 'Sunrise, sunset and moon phase, calculated for each spot.'],
-  ['PacIOOS SWAN Maui', 'Wave model for each spot, about 500 m detail: the swell actually reaching that bay. Used for clarity while the Maui buoys are down.'],
+  ['PacIOOS SWAN', 'Wave model for each spot, about 500 m detail: the swell actually reaching that bay. Used for clarity wherever no local buoy is reporting.'],
   ['NWS Honolulu', 'Hourly wind forecast with gusts for each spot, and the official High Surf, Wind, Flood and Small Craft watches, warnings and advisories for each spot\'s shore and coastal waters.'],
-  ['Wind stations', 'Measured wind and gusts from the station nearest each spot.'],
+  ['Wind stations', 'Measured wind and gusts from the nearest reporting station on the same island.'],
   ['USGS stream gauges', 'Stream flow near each spot, turned into a runoff level and used in the clarity estimate. NWS rain gauges are coming.'],
   ['Hui O Ka Wai Ola (coming)', 'Water-quality samples around Maui, used to tune the clarity estimate. Not live.'],
 ] as const;
@@ -73,7 +73,7 @@ export default function About() {
 
       <Card>
         <Label>Not in this version</Label>
-        <Body style={s.p}>Currents, water temperature, other islands, and visibility reports from divers are planned for later.</Body>
+        <Body style={s.p}>Currents, water temperature, and visibility reports from divers are planned for later.</Body>
       </Card>
     </Screen>
   );

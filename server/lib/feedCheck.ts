@@ -36,7 +36,7 @@ export async function runFeedCheck(now = new Date()) {
       return fc && { cell: [fc.lat, fc.lon, fc.distanceKm], hours: fc.hours.length, first: fc.hours[0], now: swanNow(fc, now), last: fc.hours.at(-1) };
     }),
     ...Object.keys(WIND_STATIONS).map((id) =>
-      step(`nws obs ${id}${id === 'PHOG' ? '' : ' (info)'}`, `https://api.weather.gov/stations/${id}/observations?limit=12`, (raw) => parseObservationList(raw), geo),
+      step(`nws obs ${id}${WIND_STATIONS[id].airport ? '' : ' (info)'}`, `https://api.weather.gov/stations/${id}/observations?limit=12`, (raw) => parseObservationList(raw), geo),
     ),
     step('nws latest PHOG (info)', 'https://api.weather.gov/stations/PHOG/observations/latest', (raw) => parseLatestObservation(raw), geo),
     step('nws alerts HI', 'https://api.weather.gov/alerts/active?area=HI', (raw) => parseAlerts(raw).map((a) => ({ event: a.event, headline: a.headline, summary: a.summary, ends: a.ends, zones: a.zones, polygons: a.polygons.length })), geo),
@@ -50,7 +50,7 @@ export async function runFeedCheck(now = new Date()) {
     ),
   ]);
   const surf = await fetchSurf(now);
-  checks.push({ name: 'nws surf forecast (SRF) Maui', url: 'https://api.weather.gov/products/types/SRF/locations/HFO', ok: surf.status !== 'unavailable', ms: 0, parsed: surf.data, rawHead: surf.error ?? '' } as (typeof checks)[number]);
+  checks.push({ name: 'nws surf forecast (SRF), all islands', url: 'https://api.weather.gov/products/types/SRF/locations/HFO', ok: surf.status !== 'unavailable', ms: 0, parsed: surf.data, rawHead: surf.error ?? '' } as (typeof checks)[number]);
   for (const id of Object.keys(TIDE_STATIONS)) {
     const t = await fetchTidePredictions(now, id);
     checks.push({ name: `noaa tides ${id}`, url: t.source.url, ok: t.status === 'ok', ms: 0, parsed: t.data?.slice(0, 4) ?? null, rawHead: t.error ?? '' } as (typeof checks)[number]);
@@ -66,11 +66,14 @@ export async function runFeedCheck(now = new Date()) {
     );
   }
   // End to end, every spot, live feeds.
-  const spots = await Promise.all(
-    SPOTS.map(async (s) => {
+  const spots = [];
+  // A few at a time: 67 spots at once would look like an attack to NWS.
+  for (let i = 0; i < SPOTS.length; i += 8) spots.push(...(await Promise.all(
+    SPOTS.slice(i, i + 8).map(async (s) => {
       const c = await buildConditions(s, now);
       return {
         spot: s.id,
+        island: s.island,
         swellForecast: c.swell.forecast?.display ?? null,
         forecastHours: c.swell.forecastHours.length,
         windMeasured: c.wind.measured?.display ?? null,
@@ -89,6 +92,6 @@ export async function runFeedCheck(now = new Date()) {
         warnings: c.warnings,
       };
     }),
-  );
+  )));
   return { ranAt: now.toISOString(), checks, spots };
 }

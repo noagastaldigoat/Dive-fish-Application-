@@ -18,6 +18,29 @@ export const STREAM_GAUGES: Record<string, { name: string }> = {
   '16620000': { name: 'Honokōhau Stream, West Maui' },
   '16604500': { name: 'ʻĪao Stream at Kepaniwai Park' },
   '16614000': { name: 'Waiheʻe River' },
+  // Kauaʻi
+  '16108000': { name: 'Wainiha River' },
+  '16103000': { name: 'Hanalei River' },
+  '16097500': { name: 'Halaulani Stream near Kīlauea' },
+  '16071500': { name: 'Left Branch ʻŌpaekaʻa Stream' },
+  '16031000': { name: 'Waimea River, Kauaʻi' },
+  // Oʻahu
+  '16247100': { name: 'Mānoa-Pālolo Canal' },
+  '16238000': { name: 'Makiki Stream' },
+  '16211800': { name: 'Kaupuni Stream near Waiʻanae' },
+  '16211600': { name: 'Mākaha Stream' },
+  '16210500': { name: 'Kaukonahua Stream at Waialua' },
+  '16330000': { name: 'Kamananui Stream at Waimea' },
+  '16296500': { name: 'Kahana Stream' },
+  '16254000': { name: 'Makawao Stream near Kailua' },
+  '16249000': { name: 'Waimānalo Stream' },
+  // Molokaʻi
+  '16400000': { name: 'Hālawa Stream, Molokaʻi' },
+  '16414200': { name: 'Kaunakakai Gulch' },
+  // Hawaiʻi Island
+  '16759600': { name: 'Waiʻaha Stream at Hōlualoa' },
+  '16704000': { name: 'Wailuku River at Piʻihonua, Hilo' },
+  '16717700': { name: 'Hakalau Stream' },
 };
 
 /** Gauges post every 15 min, but upload hourly or slower. */

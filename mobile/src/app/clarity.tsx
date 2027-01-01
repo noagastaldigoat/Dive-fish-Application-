@@ -26,7 +26,7 @@ export default function ClarityExplainer() {
         <Chip tone="estimate">Estimate</Chip>
         <Display heading style={{ fontSize: 28, lineHeight: 32 }}>How we estimate water clarity</Display>
         <Body style={s.p}>
-          No one measures underwater visibility at Maui dive spots in real time. So we estimate it from things that are measured, and we tell you how sure we are.
+          No one measures underwater visibility at Hawaiʻi dive spots in real time. So we estimate it from things that are measured, and we tell you how sure we are.
         </Body>
       </View>
 

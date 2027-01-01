@@ -3,6 +3,7 @@
  * dev server (dev-server.ts). Plain Web Request/Response, no framework.
  */
 import { SPOTS, getSpot } from './spots.js';
+import { ISLANDS } from './islands.js';
 import { DISCLAIMER, buildConditions, feedKey, liveFeeds, type Feeds } from './conditions.js';
 import { fixtureFeeds } from './fixtureFeeds.js';
 import { getStore, type Store } from './store.js';
@@ -10,10 +11,15 @@ import { historyFeeds, summarizeHistory } from './history.js';
 import { cachedFeed } from './cache.js';
 import { BUOYS, fetchBuoy } from './feeds/ndbc.js';
 import { fetchSurf } from './feeds/surf.js';
-import { TIDE_STATIONS, fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
+import { LEVEL_STATIONS, TIDE_STATIONS, fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
 import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
-import { STREAM_GAUGES, fetchStreamFlow } from './feeds/usgs.js';
+import { fetchStreamFlow } from './feeds/usgs.js';
 import { fetchAlerts } from './feeds/alerts.js';
+
+/** Predictions cover the next 48 h and never change, so a few fetches a day are plenty. */
+const TIDE_TTL = 3 * 3_600_000;
+/** Gauges kept in the 7-day history (the original Maui set). */
+const MAUI_GAUGES = ['16620000', '16604500', '16614000'];
 
 const headers = {
   'content-type': 'application/json; charset=utf-8',
@@ -27,7 +33,7 @@ function feeds(): Feeds {
 }
 
 export function spotsHandler(): Response {
-  return new Response(JSON.stringify({ spots: SPOTS }), { headers });
+  return new Response(JSON.stringify({ islands: ISLANDS.map(({ id, name }) => ({ id, name })), spots: SPOTS }), { headers });
 }
 
 export async function conditionsHandler(req: Request): Promise<Response> {
@@ -105,13 +111,18 @@ export async function ingestHandler(
       (id) => [feedKey.buoy(id), cachedFeed(feedKey.buoy(id), 0, () => feeds.fetchBuoy(id, now), t, { store, observedAt: observed })] as [string, Promise<{ status: string }>],
     ),
     ...Object.keys(TIDE_STATIONS).map(
-      (id) => [feedKey.tides(id), cachedFeed(feedKey.tides(id), 0, () => feeds.fetchTidePredictions(now, id), t, { store })] as [string, Promise<{ status: string }>],
+      (id) => [feedKey.tides(id), cachedFeed(feedKey.tides(id), TIDE_TTL, () => feeds.fetchTidePredictions(now, id), t, { store })] as [string, Promise<{ status: string }>],
     ),
-    [feedKey.level, cachedFeed(feedKey.level, 0, () => feeds.fetchWaterLevel(now), t, { store, observedAt: observed })],
-    ...Object.keys(WIND_STATIONS).map(
+    ...Object.keys(LEVEL_STATIONS).map(
+      (id) => [feedKey.level(id), cachedFeed(feedKey.level(id), 0, () => feeds.fetchWaterLevel(now, id), t, { store, observedAt: observed })] as [string, Promise<{ status: string }>],
+    ),
+    // Wind and streams: Maui only. The other islands' are fetched when someone
+    // opens a spot there and cached; polling all ~70 every 15 min would
+    // multiply the load on NWS/USGS and fill the free database.
+    ...Object.keys(WIND_STATIONS).filter((id) => WIND_STATIONS[id].island === 'maui').map(
       (id) => [feedKey.wind(id), cachedFeed(feedKey.wind(id), 0, () => feeds.fetchStationWind(id, now), t, { store, observedAt: observed })] as [string, Promise<{ status: string }>],
     ),
-    ...Object.keys(STREAM_GAUGES).map(
+    ...MAUI_GAUGES.map(
       (id) =>
         [
           feedKey.stream(id),

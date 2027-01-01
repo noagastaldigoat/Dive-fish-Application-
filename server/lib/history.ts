@@ -42,8 +42,10 @@ function swellFt(o: BuoyObservation): number | null {
   return m === null || m === undefined ? null : m * M_TO_FT;
 }
 
+const spotBuoys = (spot: Spot) => [...(spot.buoyId ? [spot.buoyId] : []), ...spot.backupBuoyIds];
+
 export function summarizeHistory(spot: Spot, rows: ReadingRow[], now: Date, days = 7): HistoryDay[] {
-  const buoyOrder = [spot.buoyId, ...spot.backupBuoyIds];
+  const buoyOrder = spotBuoys(spot);
   // date -> buoyId -> observations
   const byDay = new Map<string, Map<string, BuoyObservation[]>>();
   for (const r of rows) {
@@ -62,7 +64,7 @@ export function summarizeHistory(spot: Spot, rows: ReadingRow[], now: Date, days
     const perBuoy = byDay.get(date);
     const id = buoyOrder.find((b) => (perBuoy?.get(b)?.length ?? 0) > 0);
     if (!perBuoy || !id) {
-      out.push({ date, swell: null, clarity: null, waterTempF: null, readingCount: 0, note: 'No buoy readings stored for this day.' });
+      out.push({ date, swell: null, clarity: null, waterTempF: null, readingCount: 0, note: buoyOrder.length ? 'No buoy readings stored for this day.' : 'No wave buoy covers this spot.' });
       continue;
     }
     const all = perBuoy.get(id)!;
@@ -111,10 +113,15 @@ export function summarizeHistory(spot: Spot, rows: ReadingRow[], now: Date, days
       },
       waterTempF: temps.length ? Math.round((temps.reduce((a, b) => a + b, 0) / temps.length) * 1.8 + 32) : null,
       readingCount: all.length,
-      note: id === spot.buoyId ? undefined : `${buoySource(spot.buoyId).name} had no data; used ${source.name}.`,
+      note:
+        id === spot.buoyId
+          ? undefined
+          : spot.buoyId
+            ? `${buoySource(spot.buoyId).name} had no data; used ${source.name}.`
+            : `No wave buoy covers this spot; used ${source.name}.`,
     });
   }
   return out;
 }
 
-export const historyFeeds = (spot: Spot) => [spot.buoyId, ...spot.backupBuoyIds].map(feedKey.buoy);
+export const historyFeeds = (spot: Spot) => spotBuoys(spot).map(feedKey.buoy);

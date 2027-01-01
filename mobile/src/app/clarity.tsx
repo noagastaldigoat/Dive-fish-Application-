@@ -1,8 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { BackIcon, Body, Card, CardHeader, Chip, Display, Label, Screen, Src, clarityColors, color, font } from '../design';
+import { BackLink, Body, Card, CardHeader, Chip, Display, Label, Screen, Src, clarityColors, color, font } from '../design';
 import { CLARITY_RANGE } from '../lib/present';
-import { Pressable } from 'react-native';
 
 const INPUTS = [
   { title: 'Swell hitting the spot', text: 'Height, period and direction, compared with which way the spot faces. Swell stirs up sand.', live: true },
@@ -17,10 +15,7 @@ const SCALE = (['Excellent', 'Good', 'Fair', 'Poor', 'Murky'] as const).map((r, 
 export default function ClarityExplainer() {
   return (
     <Screen>
-      <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back}>
-        <BackIcon color={color.accent} />
-        <Text style={s.backText}>Back</Text>
-      </Pressable>
+      <BackLink href="/more" />
 
       <View style={{ gap: 10 }}>
         <Chip tone="estimate">Estimate</Chip>
@@ -69,6 +64,14 @@ export default function ClarityExplainer() {
       </Card>
 
       <Card>
+        <CardHeader title="Good, Fair and Rough" chip={<Chip tone="estimate">Estimate</Chip>} />
+        <Body style={s.p}><Text style={s.b}>Diving</Text> · Good is clarity of 30 ft or more, surf up to 3 ft and wind under 15 mph. Rough is clarity under 15 ft, surf of 6 ft or more, or wind of 22 mph or more.</Body>
+        <Body style={s.p}><Text style={s.b}>Fishing</Text> · Good is surf up to 4 ft and wind under 12 mph. Rough is surf of 7 ft or more, or wind of 20 mph or more.</Body>
+        <Body style={s.p}>Everything in between is Fair. An official surf, wind or tsunami alert makes a spot Rough, and so does a flood alert for diving. Where NWS gives no surf forecast, or we could not check its alerts, we never go above Fair.</Body>
+        <Src>These limits are our first proposal and have not been checked with local divers and fishers yet. Good does not mean safe.</Src>
+      </Card>
+
+      <Card>
         <Label>What it can't see</Label>
         <Body style={s.p}>
           Plankton blooms, sewage or construction runoff, a boat stirring the bottom, or a local squall. Treat the estimate as a starting point, then look for yourself.
@@ -84,8 +87,6 @@ export default function ClarityExplainer() {
 }
 
 const s = StyleSheet.create({
-  back: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
-  backText: { fontFamily: font.bodySemi, fontSize: 16, color: color.accent },
   p: { fontSize: 14, lineHeight: 21, color: color.inkSoft },
   b: { fontFamily: font.bodyBold, color: color.ink },
   num: { width: 26, height: 26, borderRadius: 13, backgroundColor: color.estimateBg, alignItems: 'center', justifyContent: 'center' },

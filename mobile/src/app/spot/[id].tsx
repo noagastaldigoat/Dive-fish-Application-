@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { getConditions, type Loaded } from '../../lib/api';
 import { finishLaunch } from '../../lib/launch';
@@ -8,6 +8,7 @@ import { NwsAlerts, alertsSourceRow } from '../../components/NwsAlerts';
 import type { Activity, ClarityEstimate, Reading, SpotConditions } from '../../lib/types';
 import { ageLabel, dayTimeHST, timeHST } from '../../lib/format';
 import { islandName, islandOf } from '../../lib/islands';
+import { setMode, toggleFavorite, useFavorites } from '../../lib/prefs';
 import { CLARITY_RANGE, facing, reasonEffect, shortTime, swellParts, usesBackupBuoy, type Effect } from '../../lib/present';
 import {
   BackLink,
@@ -30,6 +31,7 @@ import {
   MoonIcon,
   Screen,
   SoftButton,
+  StarIcon,
   Src,
   Stat,
   StatusBanner,
@@ -43,6 +45,7 @@ import {
 export default function SpotScreen() {
   const { id, mode: m } = useLocalSearchParams<{ id: string; mode?: Activity }>();
   const mode: Activity = m === 'fish' ? 'fish' : 'dive';
+  const favorite = useFavorites().includes(id);
   const [state, setState] = useState<Loaded<SpotConditions> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,8 +72,26 @@ export default function SpotScreen() {
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
       <View style={l.rowCenter}>
-        <BackLink href={{ pathname: '/', params: { mode } }} />
-        <ModeSwitch size="compact" mode={mode} onChange={(next) => router.setParams({ mode: next })} />
+        <BackLink />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <ModeSwitch
+            size="compact"
+            mode={mode}
+            onChange={(next) => {
+              setMode(next);
+              router.setParams({ mode: next });
+            }}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={favorite ? 'Remove from favorites' : 'Add to favorites'}
+            accessibilityState={{ selected: favorite }}
+            onPress={() => toggleFavorite(id)}
+            style={[s.star, favorite && { backgroundColor: color.accent }]}
+          >
+            <StarIcon color={favorite ? color.onAccent : color.ink} filled={favorite} size={22} />
+          </Pressable>
+        </View>
       </View>
 
       {!c && !error && <ActivityIndicator color={color.accent} style={{ marginTop: 40 }} />}
@@ -455,6 +476,7 @@ function SourcesCard({ c }: { c: SpotConditions }) {
 }
 
 const s = StyleSheet.create({
+  star: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: color.ink, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.accent },
   liveText: { fontFamily: font.bodySemi, fontSize: 13, color: color.accentDark },

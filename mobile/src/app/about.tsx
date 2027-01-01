@@ -25,7 +25,7 @@ const CREDITS = [
 export default function About() {
   return (
     <Screen>
-      <BackLink />
+      <BackLink href="/more" />
       <Display heading style={{ fontSize: 30, lineHeight: 33 }}>Sources & safety</Display>
 
       <Card>

@@ -9,7 +9,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { Link, type Href } from 'expo-router';
+import { Link, router, type Href } from 'expo-router';
 import { color, font, MAX_WIDTH, radius, space } from './tokens';
 import { BackIcon, ClockIcon, DiveIcon, FishIcon, WarnIcon } from './icons';
 import type { Activity, ReadingKind } from '../lib/types';
@@ -226,15 +226,17 @@ export function ModeSwitch({ mode, onChange, size = 'large' }: { mode: Activity;
   );
 }
 
-/** "‹ Spots" back link at the top of detail screens. */
-export function BackLink({ label = 'Spots', href = '/' as Href }: { label?: string; href?: Href }) {
+/** "‹ Back" at the top of detail screens. Opened from a link with nothing behind it, it goes to `href`. */
+export function BackLink({ href = '/' as Href }: { href?: Href }) {
   return (
-    <Link href={href} asChild>
-      <Pressable accessibilityRole="link" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <BackIcon color={color.accent} />
-        <Text style={[t.body, { fontFamily: font.bodySemi, color: color.accent, fontSize: 16 }]}>{label}</Text>
-      </Pressable>
-    </Link>
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(href))}
+      style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
+    >
+      <BackIcon color={color.accent} />
+      <Text style={[t.body, { fontFamily: font.bodySemi, color: color.accent, fontSize: 16 }]}>Back</Text>
+    </Pressable>
   );
 }
 

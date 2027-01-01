@@ -6,6 +6,7 @@ import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold,
 import { BaiJamjuree_600SemiBold, BaiJamjuree_700Bold } from '@expo-google-fonts/bai-jamjuree';
 import { View } from 'react-native';
 import { color } from '../design';
+import { TabBar } from '../components/TabBar';
 import { AuthProvider } from '../lib/auth';
 import { finishLaunch, launchMounted } from '../lib/launch';
 
@@ -34,13 +35,16 @@ export default function RootLayout() {
     <AuthProvider>
       <StatusBar style="dark" />
       {/* Screens draw their own top bars, as in the mockups. */}
+      <View style={{ flex: 1, backgroundColor: color.page }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page } }}>
-        <Stack.Screen name="index" options={{ title: 'Clearside · Hawaiʻi' }} />
+        <Stack.Screen name="(tabs)" options={{ title: 'Clearside · Hawaiʻi' }} />
         <Stack.Screen name="spot/[id]" options={{ title: 'Spot' }} />
         <Stack.Screen name="clarity" options={{ title: 'How we estimate clarity' }} />
         <Stack.Screen name="about" options={{ title: 'Sources & safety' }} />
         <Stack.Screen name="account" options={{ title: 'Account' }} />
       </Stack>
+      <TabBar />
+      </View>
     </AuthProvider>
   );
 }

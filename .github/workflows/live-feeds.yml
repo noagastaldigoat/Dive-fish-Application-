@@ -17,3 +17,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
       - run: npm ci
       - run: npx tsx scripts/feed-check.ts
+      - run: pip install -q eccodes eccodeslib numpy || pip install -q eccodes ecmwflibs numpy
+        if: always()
+      - run: python3 scripts/wind-audit.py
+        if: always()

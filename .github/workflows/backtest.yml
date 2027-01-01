@@ -1,0 +1,22 @@
+name: Backtest
+# Puts every spot's live data through the release check, then scores the wave
+# model and tide predictions of the last weeks against buoys and gauges.
+# Informational: read the run's summary page. Runs weekly and on demand.
+on:
+  schedule:
+    - cron: '30 16 * * 1' # Mondays 6:30 AM in Hawaii
+  workflow_dispatch:
+  pull_request:
+    paths: ['server/scripts/backtest.ts', 'server/lib/backtest.ts', 'server/lib/releaseCheck.ts', '.github/workflows/backtest.yml']
+permissions: { contents: read }
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npx tsx scripts/backtest.ts

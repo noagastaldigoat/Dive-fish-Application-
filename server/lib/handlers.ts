@@ -4,7 +4,7 @@
  */
 import { SPOTS, getSpot } from './spots.js';
 import { ISLANDS } from './islands.js';
-import type { Spot, SpotConditions } from './types.js';
+import type { Spot, SpotConditions, FeedResult } from './types.js';
 import { DISCLAIMER, buildConditions, feedKey, liveFeeds, type Feeds } from './conditions.js';
 import { fixtureFeeds } from './fixtureFeeds.js';
 import { getStore, type Store } from './store.js';
@@ -13,11 +13,11 @@ import { cachedFeed } from './cache.js';
 import { BUOYS, fetchBuoy } from './feeds/ndbc.js';
 import { fetchSurf } from './feeds/surf.js';
 import { LEVEL_STATIONS, TIDE_STATIONS, fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
-import { WIND_STATIONS, fetchStationWind, fetchWindForecast } from './feeds/nws.js';
+import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
 import { fetchStreamFlow } from './feeds/usgs.js';
 import { fetchAlerts } from './feeds/alerts.js';
 import { SWELL_AREAS, fetchSwellGrid } from './feeds/swellGrid.js';
-import { WIND_BOX, WIND_GRIDS, fetchWindGrid, type WindGridId } from './feeds/windGrid.js';
+import { SLOT_MS, blendWind, fetchWindFile, type WindGrid } from './feeds/windGrid.js';
 import { slotTimes } from './outlook.js';
 import { buildSnapshot, type SnapshotRow } from './snapshot.js';
 
@@ -82,40 +82,48 @@ export async function mapHandler(req: Request, load: typeof fetchSwellGrid = fet
   );
 }
 
-/** How far ahead the wind view goes. */
-const WIND_HOURS = 72;
+const WIND_FILE_TTL = 20 * 60_000;
+/** One database row per clock hour of the day, so old hours are written over. */
+const windSlotKey = (ms: number) => `windmap:${new Date(ms).toISOString().slice(11, 13)}z`;
+const windFile = (load: typeof fetchWindFile, now: Date) => cachedFeed('windfile', WIND_FILE_TTL, () => load(now), now.getTime(), { store: null });
 
-/** GET /api/wind?grid=hi&t=2027-01-02T02:00:00.000Z  ->  one hour of wind over the islands, now without `t`. */
-export async function windHandler(req: Request, load: typeof fetchWindGrid = fetchWindGrid, now = new Date()): Promise<Response> {
-  const q = new URL(req.url).searchParams;
-  const grid = q.get('grid') ?? '';
-  if (!Object.hasOwn(WIND_GRIDS, grid)) return json({ error: 'Unknown grid' }, 400);
-  const t = q.get('t');
-  const at = t === null ? Math.floor(now.getTime() / HOUR) * HOUR : Date.parse(t);
-  if (!Number.isFinite(at) || at % HOUR !== 0 || at < now.getTime() - 6 * HOUR || at > now.getTime() + (WIND_HOURS + 3) * HOUR)
-    return json({ error: 'Time is out of range' }, 400);
-  const time = new Date(at).toISOString();
-  const r = await cachedFeed(`windgrid:${grid}:${time}`, HOUR, () => load(grid as WindGridId, time, now), now.getTime(), { store: null });
-  return json({ status: r.status, source: r.source, grid: r.data }, 200, {
-    'cache-control': r.data ? 'public, s-maxage=600, stale-while-revalidate=600' : 'public, s-maxage=30',
-  });
+/**
+ * NWS drops each forecast hour once it has passed, so by 2:10 PM the file
+ * starts at 5 PM. The ingest job keeps the coming hour, which is then the
+ * earlier side of "now" for the next three hours.
+ */
+export async function nextWindSlot(load: typeof fetchWindFile, now: Date): Promise<FeedResult<WindGrid>> {
+  const r = await windFile(load, now);
+  const time = r.data?.times.find((t) => Date.parse(t) >= now.getTime());
+  const base = { source: r.source, fetchedAt: now.toISOString() };
+  return time ? { status: 'ok', data: r.data!.at(time), ...base } : { status: 'unavailable', data: null, ...base, error: r.error ?? 'No coming hour' };
 }
 
 /**
- * GET /api/wind-point?lat=20.9&lon=-156.7  ->  the NWS hourly wind and gust
- * forecast at a point someone tapped. Rounded to 0.05° (about 5 km) so nearby
- * taps share one request.
+ * GET /api/wind                             ->  wind over the islands now
+ * GET /api/wind?t=2027-01-02T03:00:00.000Z  ->  at one of the forecast hours in `times`
  */
-export async function windPointHandler(req: Request, load: typeof fetchWindForecast = fetchWindForecast, now = new Date()): Promise<Response> {
-  const q = new URL(req.url).searchParams;
-  const [lat, lon] = ['lat', 'lon'].map((k) => (q.get(k) ? Math.round(Number(q.get(k)) * 20) / 20 : NaN));
-  const b = WIND_BOX;
-  if (!(lat >= b.south && lat <= b.north && lon >= b.west && lon <= b.east)) return json({ error: 'Point is out of range' }, 400);
-  const r = await cachedFeed(`windpoint:${lat},${lon}`, HOUR, () => load(lat, lon, now), now.getTime(), { store: null });
-  const from = now.getTime() - HOUR;
-  const hours = (r.data?.hours ?? []).filter((h) => Date.parse(h.time) > from && Date.parse(h.time) <= now.getTime() + (WIND_HOURS + 3) * HOUR);
-  return json({ status: r.status, source: r.source, hours }, 200, {
-    'cache-control': hours.length ? 'public, s-maxage=1200, stale-while-revalidate=600' : 'public, s-maxage=30',
+export async function windHandler(req: Request, load: typeof fetchWindFile = fetchWindFile, store: Store | null = getStore(), now = new Date()): Promise<Response> {
+  const t = new URL(req.url).searchParams.get('t');
+  const nowMs = now.getTime();
+  const at = t === null ? nowMs : Date.parse(t);
+  if (!Number.isFinite(at) || (t !== null && at % HOUR !== 0) || at < nowMs - SLOT_MS || at > nowMs + 80 * HOUR) return json({ error: 'Time is out of range' }, 400);
+  const r = await windFile(load, now);
+  const times = (r.data?.times ?? []).filter((x) => Date.parse(x) > nowMs);
+  let grid: WindGrid | null = null;
+  if (t !== null) {
+    const time = new Date(at).toISOString();
+    if (r.data && !r.data.times.includes(time)) return json({ error: 'No forecast for that hour' }, 400);
+    grid = r.data?.at(time) ?? null;
+  } else if (times.length) {
+    const next = r.data!.at(times[0]);
+    const before = Math.floor(nowMs / SLOT_MS) * SLOT_MS;
+    const inFile = r.data!.times.find((x) => Date.parse(x) === before);
+    const kept = inFile ? r.data!.at(inFile) : ((await store?.getFeed(windSlotKey(before)).catch(() => null))?.last_good?.data as WindGrid | undefined);
+    grid = kept && Date.parse(kept.time) === before ? blendWind(kept, next, nowMs) : next;
+  }
+  return json({ status: grid ? r.status : 'unavailable', source: r.source, times, grid }, 200, {
+    'cache-control': grid ? 'public, s-maxage=600, stale-while-revalidate=300' : 'public, s-maxage=30',
   });
 }
 
@@ -149,6 +157,7 @@ interface IngestFeeds {
   fetchStreamFlow: typeof fetchStreamFlow;
   fetchAlerts?: typeof fetchAlerts;
   fetchSurf?: typeof fetchSurf;
+  fetchWindFile?: typeof fetchWindFile;
 }
 
 /**
@@ -176,7 +185,7 @@ async function checkToken(req: Request, store: Store, what: string): Promise<Res
 export async function ingestHandler(
   req: Request,
   store: Store | null = getStore(),
-  feeds: IngestFeeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow, fetchAlerts, fetchSurf },
+  feeds: IngestFeeds = { fetchBuoy, fetchTidePredictions, fetchWaterLevel, fetchStationWind, fetchStreamFlow, fetchAlerts, fetchSurf, fetchWindFile },
 ): Promise<Response> {
   if (!store) return json({ error: 'Database not configured' }, 503, noStore);
   const denied = await checkToken(req, store, 'ingest');
@@ -185,6 +194,10 @@ export async function ingestHandler(
   const now = new Date();
   const t = now.getTime();
   const observed = (d: { observedAt: string }) => d.observedAt;
+  const windSlotJob = (load: typeof fetchWindFile): [string, Promise<{ status: string }>] => {
+    const key = windSlotKey(Math.ceil(t / SLOT_MS) * SLOT_MS);
+    return [key, cachedFeed(key, 0, () => nextWindSlot(load, now), t, { store })];
+  };
   // TTL 0: always fetch live, but still fall back and persist like normal.
   const jobs: [string, Promise<{ status: string }>][] = [
     ...Object.keys(BUOYS).map(
@@ -216,6 +229,7 @@ export async function ingestHandler(
     ...(feeds.fetchSurf
       ? [[feedKey.surf, cachedFeed(feedKey.surf, 0, () => feeds.fetchSurf!(now), t, { store })] as [string, Promise<{ status: string }>]]
       : []),
+    ...(feeds.fetchWindFile ? [windSlotJob(feeds.fetchWindFile)] : []),
     // SWAN and the NWS forecast are per-spot forecasts, fetched on demand and cached for an hour.
   ];
   const results = await Promise.all(jobs.map(async ([k, p]) => [k, (await p).status] as const));

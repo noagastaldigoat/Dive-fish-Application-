@@ -7,7 +7,7 @@ const SOURCES = [
   ['NWS surf forecast', 'The official surf height forecast for each shore of Kauaʻi, Oʻahu, Maui and Hawaiʻi Island, issued twice a day. Face height on exposed shores, the number lifeguards and locals use. NWS does not issue one for Molokaʻi or Lānaʻi.'],
   ['Sun & moon', 'Sunrise, sunset and moon phase, calculated for each spot.'],
   ['PacIOOS SWAN', 'Wave model for each spot, about 500 m detail: the swell actually reaching that bay. Used for clarity wherever no local buoy is reporting, and for the swell arrows on the map.'],
-  ['UH wind model', 'The wind view on the map: the University of Hawaiʻi WRF model through PacIOOS, every hour, 6 km detail for all islands and 2 km from Maui to Oʻahu. It has no gusts, so those come from NWS.'],
+  ['NWS wind grid', 'The wind view on the map: the National Weather Service forecast for Hawaiʻi, about every 2.5 km and every 3 hours, with gusts. “Now” is worked out between the two nearest forecast hours.'],
   ['NWS Honolulu', 'Hourly wind forecast with gusts for each spot, and the official High Surf, Wind, Flood and Small Craft watches, warnings and advisories for each spot\'s shore and coastal waters.'],
   ['Wind stations', 'Measured wind and gusts from the nearest reporting station on the same island.'],
   ['USGS stream gauges', 'Stream flow near each spot, turned into a runoff level and used in the clarity estimate. NWS rain gauges are coming.'],

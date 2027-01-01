@@ -62,7 +62,9 @@ On top of that, buoy fallback (`pickBuoy`) switches to an Oahu buoy when a Maui 
 
 ## The wind view
 
-Map shows: Wind draws straight streaks over colors by speed. `/api/wind` returns one hour of the University of Hawaiʻi WRF model (`server/lib/feeds/windGrid.ts`): a 6 km grid for the whole chain and a 2 km grid from Maui County to Oʻahu. That model has no gusts, so a tapped point also asks `/api/wind-point` for the NWS forecast there, and the card names both sources. Drawing is in `mobile/src/components/WindLayer.web.tsx` (canvas); the native version draws still streaks.
+Map shows: Wind draws straight streaks over colors by speed. `/api/wind` returns one hour of the NWS gridded forecast for Hawaiʻi (NDFD: speed, gust and direction, about 2.5 km, every 3 hours for 3 days), which `server/lib/grib2.ts` unpacks from the GRIB2 files NWS publishes. NWS drops each hour once it passes, so the ingest job keeps the coming hour in `feed_cache` (`windmap:HHz`, eight rows that are written over) and "now" is blended between that one and the next. Drawing is in `mobile/src/components/WindLayer.web.tsx` (canvas); the native version draws still streaks.
+
+We first used the University of Hawaiʻi WRF model. On Jan 1 2027 it was about 20% too strong over open water compared with NWS, and showed 22 mph at Māʻalaea while the station measured calm. `feed-check` now prints the map next to every station's latest reading.
 
 ## How the history fills up
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { getConditions, type Loaded } from '../../lib/api';
+import { finishLaunch } from '../../lib/launch';
 import { HistoryCard, RunoffCard, SwellForecast, WindCard } from '../../components/LiveCards';
 import { NwsAlerts, alertsSourceRow } from '../../components/NwsAlerts';
 import type { Activity, ClarityEstimate, Reading, SpotConditions } from '../../lib/types';
@@ -54,6 +55,7 @@ export default function SpotScreen() {
       setError('Could not load conditions, and there is no saved copy on this phone yet.');
     } finally {
       setRefreshing(false);
+      finishLaunch();
     }
   }, [id]);
 

@@ -18,13 +18,13 @@ import type { Activity, ReadingKind } from '../lib/types';
 
 type TP = { children: ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number };
 
-/** Space Grotesk headline text. Pass heading for a screen or section title (screen readers jump between them). */
+/** Bai Jamjuree headline text. Pass heading for a screen or section title (screen readers jump between them). */
 export const Display = ({ children, style, numberOfLines, heading }: TP & { heading?: boolean }) => (
   <Text numberOfLines={numberOfLines} style={[t.display, style]} accessibilityRole={heading ? 'header' : undefined}>
     {children}
   </Text>
 );
-/** Body text (Inter). */
+/** Body text (IBM Plex Sans). */
 export const Body = ({ children, style, numberOfLines }: TP) => (
   <Text numberOfLines={numberOfLines} style={[t.body, style]}>
     {children}
@@ -38,7 +38,7 @@ export const Label = ({ children, style }: TP) => (
     {children}
   </Text>
 );
-/** Big number used in tiles (28 px Space Grotesk). */
+/** Big number used in tiles (28 px Bai Jamjuree). */
 export const Big = ({ children, style }: TP) => <Text style={[t.big, style]}>{children}</Text>;
 
 /* ---------- Layout ---------- */
@@ -103,13 +103,14 @@ export function Stat({ label, value, sub, align = 'left' }: { label: string; val
 
 export type ChipTone = 'measured' | 'forecast' | 'estimate' | 'warn' | 'ok' | 'alert' | 'danger';
 
-const CHIP: Record<ChipTone, { bg: string; fg: string; dashed?: boolean }> = {
+const CHIP: Record<ChipTone, { bg: string; fg: string; dashed?: boolean; outline?: boolean }> = {
   measured: { bg: color.measuredBg, fg: color.measuredText },
   ok: { bg: color.measuredBg, fg: color.measuredText },
   forecast: { bg: color.forecastBg, fg: color.forecastText },
   estimate: { bg: color.estimateBg, fg: color.estimateText, dashed: true },
-  warn: { bg: color.warnBg, fg: color.warnText },
-  // NWS watches/advisories (orange) and warnings (solid red).
+  // Old or missing data. Kept neutral so pink on a card always means a real NWS alert.
+  warn: { bg: color.card, fg: color.muted, outline: true },
+  // NWS watches/advisories (pale pink) and warnings (solid hibiscus).
   alert: { bg: color.warnBg, fg: color.warnInk },
   danger: { bg: color.danger, fg: color.onAccent },
 };
@@ -122,6 +123,7 @@ export function Chip({ tone, children, icon, style }: { tone: ChipTone; children
         l.chip,
         { backgroundColor: c.bg },
         c.dashed && { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.estimateLine, paddingVertical: 1.5 },
+        c.outline && { borderWidth: 1, borderColor: color.borderStrong, paddingVertical: 2 },
         style,
       ]}
     >
@@ -150,7 +152,7 @@ export function KindChip({ kind, text, style }: { kind: ReadingKind; text?: stri
 
 /* ---------- Banners ---------- */
 
-/** Orange "some data is out of date" banner (role=status). */
+/** Pink "some data is out of date" banner (role=status). */
 export function StatusBanner({ title, children, linkText, href }: { title: string; children: ReactNode; linkText?: string; href?: Href }) {
   return (
     <View accessibilityRole="summary" style={l.statusBanner}>
@@ -169,8 +171,8 @@ export function StatusBanner({ title, children, linkText, href }: { title: strin
 }
 
 /**
- * Official alert banner. `danger` (solid red) for warnings, as in the
- * "dangerous surf" mockup; `caution` (orange outline) for watches and
+ * Official alert banner. `danger` (solid hibiscus) for warnings, as in the
+ * "dangerous surf" mockup; `caution` (pink outline) for watches and
  * advisories, so a Small Craft Advisory doesn't look like a Tsunami Warning.
  */
 export function AlertBanner({

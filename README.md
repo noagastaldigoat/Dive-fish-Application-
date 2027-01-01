@@ -1,4 +1,4 @@
-# Maui Dive & Fish
+# Clearside
 
 **Live:** https://dive-fish-application-server.vercel.app (web app) · API at `/api/spots`, `/api/conditions?spot=olowalu` and `/api/history?spot=olowalu`
 

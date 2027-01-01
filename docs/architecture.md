@@ -2,7 +2,7 @@
 
 **Status:** Proposed (PR for review) · **Date:** 2026-11-29 · **Owner:** Martin
 
-Maui Dive & Fish shows divers and shore fishermen the conditions at a spot in one place. This page explains how the system is built and the one big decision it makes now: where the cache and the 7-day history live.
+Clearside shows divers and shore fishermen the conditions at a spot in one place. This page explains how the system is built and the one big decision it makes now: where the cache and the 7-day history live.
 
 ## The system at a glance
 

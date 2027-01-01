@@ -16,6 +16,8 @@ import { LEVEL_STATIONS, TIDE_STATIONS, fetchTidePredictions, fetchWaterLevel } 
 import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
 import { fetchStreamFlow } from './feeds/usgs.js';
 import { fetchAlerts } from './feeds/alerts.js';
+import { SWELL_AREAS, fetchSwellGrid } from './feeds/swellGrid.js';
+import { slotTimes } from './outlook.js';
 import { buildSnapshot, type SnapshotRow } from './snapshot.js';
 
 /** Predictions cover the next 48 h and never change, so a few fetches a day are plenty. */
@@ -49,6 +51,35 @@ export async function conditionsHandler(req: Request): Promise<Response> {
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
 const noStore = { 'cache-control': 'no-store' };
+
+const HOUR = 3_600_000;
+/** The model is re-run once a day, so an hour's picture rarely changes. */
+const SWELL_GRID_TTL = HOUR;
+
+/**
+ * GET /api/map?area=maui&t=2027-01-02T02:00:00.000Z
+ * Swell over the water around an island, now (no `t`) or at a planning hour.
+ */
+export async function mapHandler(req: Request, load: typeof fetchSwellGrid = fetchSwellGrid, now = new Date()): Promise<Response> {
+  const q = new URL(req.url).searchParams;
+  const area = SWELL_AREAS.find((a) => a === q.get('area'));
+  if (!area) return json({ error: 'Unknown area' }, 400);
+  const slots = slotTimes(now);
+  const t = q.get('t');
+  // Only hours the app offers, so nobody can use this to walk the model archive.
+  // A page left open may still ask for one that has just passed.
+  const at = t === null ? Math.floor(now.getTime() / HOUR) * HOUR : Date.parse(t);
+  if (!Number.isFinite(at) || at % HOUR !== 0 || at < now.getTime() - 6 * HOUR || at > Date.parse(slots[slots.length - 1]))
+    return json({ error: 'Time is out of range' }, 400);
+  const time = new Date(at).toISOString();
+  // Memory and CDN only: a database row per hour and area would pile up.
+  const r = await cachedFeed(`swellgrid:${area}:${time}`, SWELL_GRID_TTL, () => load(area, time, now), now.getTime(), { store: null });
+  return json(
+    { area, slots: [{ time: now.toISOString(), now: true }, ...slots.map((s) => ({ time: s, now: false }))], swell: { status: r.status, source: r.source, time: r.data?.time ?? null, points: r.data?.points ?? [] } },
+    200,
+    { 'cache-control': r.data ? 'public, s-maxage=600, stale-while-revalidate=600' : 'public, s-maxage=30' },
+  );
+}
 
 // GET /api/history?spot=olowalu  ->  last 7 Hawaii days for that spot
 export async function historyHandler(req: Request, store: Store | null = getStore()): Promise<Response> {

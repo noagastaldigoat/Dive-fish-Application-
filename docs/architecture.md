@@ -56,6 +56,10 @@ On top of that, buoy fallback (`pickBuoy`) switches to an Oahu buoy when a Maui 
 
 `/api/conditions` also returns `outlook`: one slot for now and four for the next planning hours (7 AM, 10 AM, 1 PM, 4 PM Hawaii time), each with a rating for diving and one for fishing. Home and Favorites rank spots by it. The rules are in `server/lib/outlook.ts`: fixed limits on the clarity estimate, the NWS surf forecast and wind. Later slots rerun the clarity rule with that hour's forecasts. The limits are a first proposal, not checked with locals. A missing input gives no rating or caps it at Fair, and an official alert for that shore makes it Rough.
 
+## The map's swell arrows
+
+`/api/map?area=maui` returns one hour of a PacIOOS SWAN grid, thinned to a point every 2 km (`server/lib/feeds/swellGrid.ts`), plus the planning hours. `t` picks one of those hours. It is cached in memory and on the CDN, not in the database. Wind arrows come from each spot's own `/api/conditions`, so the map and the spot page always agree. The coastline is GSHHG, built into `mobile/src/lib/coast.ts` by `mobile/scripts/build-coast.py`.
+
 ## How the history fills up
 
 A pg_cron job in Supabase calls `GET /api/ingest` every 15 minutes. The endpoint fetches every buoy plus the tides and stores them, whether or not anyone opened the app. `readings` has `unique (feed, observed_at)`, so refetching the same buoy report stores nothing new. Expect about 48 rows per buoy per day, roughly 10,000 rows a month across 7 feeds, which is tiny for the free plan's 500 MB.

@@ -13,6 +13,7 @@ import { SPOTS } from './spots.js';
 import { parseAlerts } from './feeds/alerts.js';
 import { fetchSurf } from './feeds/surf.js';
 import { TIDE_STATIONS, fetchTidePredictions } from './feeds/tides.js';
+import { SWELL_AREAS, parseSwellGrid, swellGridUrl } from './feeds/swellGrid.js';
 import { buildConditions } from './conditions.js';
 
 const geo = { accept: 'application/geo+json' };
@@ -35,6 +36,12 @@ export async function runFeedCheck(now = new Date()) {
       const fc = parseSwanCsv(raw, olo.lat, olo.lon);
       return fc && { cell: [fc.lat, fc.lon, fc.distanceKm], hours: fc.hours.length, first: fc.hours[0], now: swanNow(fc, now), last: fc.hours.at(-1) };
     }),
+    ...SWELL_AREAS.map((area) =>
+      step(`swell map ${area}`, swellGridUrl(area, new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000).toISOString()), (raw) => {
+        const g = parseSwellGrid(raw);
+        return g && { time: g.time, bytes: raw.length, points: g.points.length, sample: g.points.slice(0, 3) };
+      }),
+    ),
     ...Object.keys(WIND_STATIONS).map((id) =>
       step(`nws obs ${id}${WIND_STATIONS[id].airport ? '' : ' (info)'}`, `https://api.weather.gov/stations/${id}/observations?limit=12`, (raw) => parseObservationList(raw), geo),
     ),

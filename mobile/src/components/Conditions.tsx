@@ -10,10 +10,11 @@ export const RatingDot = ({ rating, size = 12 }: { rating: Rating | null; size?:
 
 /** Now and the next planning hours. The bar shows the best rating on the island then. */
 export function TimeStrip({ slots, selected, onSelect, rating }: {
-  slots: OutlookSlot[];
+  slots: Pick<OutlookSlot, 'time' | 'now'>[];
   selected: string;
   onSelect: (key: string) => void;
-  rating: (key: string) => Rating | null;
+  /** Left out when no island is in view, so there is nothing to rate. */
+  rating?: (key: string) => Rating | null;
 }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Time" style={{ flexDirection: 'row', gap: 4 }}>
@@ -21,19 +22,19 @@ export function TimeStrip({ slots, selected, onSelect, rating }: {
         const key = o.now ? 'now' : o.time;
         const on = key === selected;
         const { top, day } = slotLabel(o);
-        const r = rating(key);
+        const r = rating?.(key) ?? null;
         return (
           <Pressable
             key={key}
             onPress={() => onSelect(key)}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={`${day} ${top}, ${r ? `best rating ${r}` : 'not rated'}`}
+            accessibilityLabel={`${day} ${top}${!rating ? '' : r ? `, best rating ${r}` : ', not rated'}`}
             style={[s.slot, on && { backgroundColor: color.accent, borderColor: color.accent }]}
           >
             <Text style={[s.slotText, on && { color: color.onAccent }]}>{top}</Text>
             <Text style={[s.day, on && { color: color.onAccent }]}>{day}</Text>
-            <View style={[s.bar, { backgroundColor: r ? ratingColor[r].bg : 'transparent' }, !r && s.barEmpty]} />
+            {rating && <View style={[s.bar, { backgroundColor: r ? ratingColor[r].bg : 'transparent' }, !r && s.barEmpty]} />}
           </Pressable>
         );
       })}

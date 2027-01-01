@@ -3,11 +3,13 @@ import { Image, PanResponder, Platform, Pressable, StyleSheet, Text, View, type 
 import { router, useFocusEffect } from 'expo-router';
 import Svg, { G, Path } from 'react-native-svg';
 import { RatingDot, TimeStrip } from '../../components/Conditions';
+import { WindLayer } from '../../components/WindLayer';
+import { WindKey, WindPanel, useWind, type WindPoint } from '../../components/WindPanel';
 import { getSwellMap, type SwellArea, type SwellMap } from '../../lib/api';
 import { COAST } from '../../lib/coast';
 import { ISLANDS, islandName, islandOf } from '../../lib/islands';
 import {
-  CHAIN, CLOSE_K, DETAIL_K, ISLAND_BOX, Taken, areasIn, clamp, fit, gridStep, groupBox, groupSpots, islandInView, middle, onLand, placeTiles, tilesFor, overlaps, toX, toY, visible, zoomAt,
+  CHAIN, CLOSE_K, DETAIL_K, ISLAND_BOX, Taken, areasIn, clamp, fit, gridStep, groupBox, groupSpots, islandInView, middle, onLand, placeTiles, tilesFor, toLat, toLon, overlaps, toX, toY, visible, zoomAt,
   MAX_K, type Box, type Group, type Size, type TileSet, type View as MapView,
 } from '../../lib/mapView';
 import { setMapStyle, setMode, useMapStyle, useMode, type MapStyle } from '../../lib/prefs';
@@ -20,7 +22,7 @@ type Layer = 'both' | 'swell' | 'wind' | 'spots';
 const LAYERS: { value: Layer; label: string; sub: string }[] = [
   { value: 'both', label: 'Swell and wind', sub: 'Arrows for both' },
   { value: 'swell', label: 'Swell', sub: 'Size and direction' },
-  { value: 'wind', label: 'Wind', sub: 'Speed and direction' },
+  { value: 'wind', label: 'Wind', sub: 'Live lines, colors by speed' },
   { value: 'spots', label: 'Spots only', sub: 'No arrows' },
 ];
 const STYLES: { value: MapStyle; label: string; sub: string }[] = [
@@ -37,6 +39,8 @@ const INK: Record<MapStyle, { swell: string; wind: string; halo: string | null; 
 };
 const TOP = 124;
 const REFRESH_MS = 10 * 60_000;
+/** Where the finer wind grid reaches, in map units. */
+const FINE_WIND: Box = [toX(-159.05), toY(21.85), toX(-155.7), toY(20.25)];
 
 const WORDS = ['North', 'Northeast', 'East', 'Southeast', 'South', 'Southwest', 'West', 'Northwest'];
 const dirWord = (deg: number | null | undefined) => (deg === null || deg === undefined ? '' : WORDS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]);
@@ -137,6 +141,27 @@ function Photos({ view, size, style }: { view: MapView; size: Size; style: 'sate
   });
 }
 
+/** Just the coastline, on top of the wind colors. */
+const Shore = memo(function Shore({ view, size }: { view: MapView; size: Size }) {
+  const seen = visible(view, size, 2 / view.k);
+  const fine = view.k < 2 ? 0 : view.k < DETAIL_K ? 1 : 2;
+  return (
+    <Svg width={size.w} height={size.h} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+      <G transform={`translate(${size.w / 2} ${size.h / 2}) scale(${view.k / 100}) translate(${-view.x * 100} ${-view.y * 100})`}>
+        {COAST.map((c, i) => c.d[fine] && overlaps(c.box, seen) && <Path key={i} d={c.d[fine]!} fill={color.ink} fillOpacity={view.k < DETAIL_K ? 0.22 : 0} stroke="#FFFFFF" strokeWidth={130 / view.k} strokeLinejoin="round" />)}
+      </G>
+    </Svg>
+  );
+});
+
+const Target = ({ x, y }: { x: number; y: number }) => (
+  <Svg width={44} height={44} viewBox="-22 -22 44 44" style={{ position: 'absolute', left: x - 22, top: y - 22, pointerEvents: 'none' }}>
+    {([[5.5, color.ink], [2.5, '#FFFFFF']] as const).map(([w, c]) => (
+      <Path key={w} d="M-14 0a14 14 0 1 0 28 0a14 14 0 1 0 -28 0M0 -18v9M0 18v-9M-18 0h9M18 0h-9" fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" />
+    ))}
+  </Svg>
+);
+
 /** Arrows point the way the swell or wind is going; the words say where it comes from. */
 function arrow(x: number, y: number, from: number, kind: 'swell' | 'wind'): string {
   const a = ((from + 180) * Math.PI) / 180;
@@ -166,11 +191,15 @@ export default function MapPage() {
   const [layer, setLayer] = useState<Layer>('both');
   const [picked, setPicked] = useState<string | null>(null);
   const [time, setTime] = useState('now');
+  const [windTime, setWindTime] = useState('now');
+  const [windPoint, setWindPoint] = useState<WindPoint | null>(null);
+  const windView = layer === 'wind';
   const inset = useMemo(() => ({ top: TOP, bottom: panel }), [panel]);
 
   // The gesture handlers are made once, so they read the latest values from here.
-  const live = useRef({ view, size, inset });
-  live.current = { view, size, inset };
+  const dragged = useRef(0); // when the map last moved under a finger
+  const live = useRef({ view, size, inset, windView });
+  live.current = { view, size, inset, windView };
   const frame = useRef(0);
   const setView = useCallback((v: MapView) => {
     const { size: z, inset: i } = live.current;
@@ -198,6 +227,15 @@ export default function MapPage() {
   }, [setView]);
   useEffect(() => stop, []);
 
+  // The card grows when a point is picked: bring the point back out from under it.
+  useEffect(() => {
+    const { view: v, size: z } = live.current;
+    if (!windPoint || !v || !z) return;
+    const y = (toY(windPoint.lat) - v.y) * v.k + z.h / 2;
+    const over = y - (z.h - panel - 120);
+    if (over > 0) fly({ ...v, y: v.y + over / v.k });
+  }, [windPoint, panel, fly]);
+
   // Open on the whole chain. After that the map stays where it was left.
   useEffect(() => {
     if (size && !live.current.view) setView(fit(CHAIN, size, live.current.inset));
@@ -207,6 +245,7 @@ export default function MapPage() {
   const box = useRef<ComponentRef<typeof View>>(null);
   const pan = useMemo(() => {
     let last: { x: number; y: number; d: number; n: number } | null = null;
+    let moved = false; // dragged or pinched, even if it ended where it began
     const read = (e: GestureResponderEvent) => {
       const t = e.nativeEvent.touches ?? [];
       const pts = t.length ? t.slice(0, 2) : [e.nativeEvent];
@@ -220,10 +259,15 @@ export default function MapPage() {
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
         stop();
+        moved = false;
         last = read(e);
       },
-      onPanResponderMove: (e) => {
+      onPanResponderMove: (e, g) => {
         const now = read(e);
+        if (now.n > 1 || Math.hypot(g.dx, g.dy) > 6) {
+          moved = true;
+          dragged.current = Date.now();
+        }
         const { view: v, size: z } = live.current;
         // A finger added or lifted: start again from here instead of jumping.
         if (v && z && last && last.n === now.n) {
@@ -233,13 +277,15 @@ export default function MapPage() {
         }
         last = now;
       },
-      // With the whole chain in view, a tap on or near an island opens it.
+      // In the wind view a tap reads the wind there. Otherwise, with the whole
+      // chain in view, a tap on or near an island opens it.
       onPanResponderRelease: (e, g) => {
-        const { view: v, size: z, inset: i } = live.current;
-        if (!v || !z || Math.hypot(g.dx, g.dy) > 6 || islandInView(v, z, i)) return;
+        const { view: v, size: z, inset: i, windView: windy } = live.current;
+        if (!v || !z || Math.hypot(g.dx, g.dy) > 6 || moved || (!windy && islandInView(v, z, i))) return;
         const r = Platform.OS === 'web' ? (box.current as unknown as HTMLElement).getBoundingClientRect() : { left: 0, top: 0 };
         const x = v.x + (e.nativeEvent.pageX - r.left - z.w / 2) / v.k;
         const y = v.y + (e.nativeEvent.pageY - r.top - z.h / 2) / v.k;
+        if (windy) return setWindPoint({ lat: toLat(y), lon: toLon(x) });
         const gap = (b: Box) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])) * v.k;
         const hit = [...ISLANDS].sort((a, b) => gap(ISLAND_BOX[a.id]) - gap(ISLAND_BOX[b.id]))[0];
         if (gap(ISLAND_BOX[hit.id]) < 24) fly(fit(ISLAND_BOX[hit.id], z, i));
@@ -282,6 +328,9 @@ export default function MapPage() {
   const { conds, settled, offline } = useConditions(wanted);
   const { got, failed: noSwell } = useSwell(areas, time, layer === 'both' || layer === 'swell');
 
+  const fineWind = !!shownBox && view!.k > 1.6 && overlaps(FINE_WIND, shownBox);
+  const wind = useWind(windView, windTime, fineWind);
+
   const slots =
     Object.values(got).map((m) => m.slots).sort((a, b) => b[0].time.localeCompare(a[0].time))[0] ??
     wanted.flatMap((s) => (conds[s.id]?.outlook ? [conds[s.id].outlook!] : []))[0] ?? [];
@@ -293,6 +342,7 @@ export default function MapPage() {
 
   const spot = picked ? mine.find((s) => s.id === picked) : undefined;
   const pick = (s: Spot) => {
+    if (windView) return setWindPoint({ lat: s.lat, lon: s.lon, spot: s });
     setPicked(s.id);
     const { view: v, size: z } = live.current;
     if (!v || !z) return;
@@ -314,7 +364,7 @@ export default function MapPage() {
 
   const scene = view && size ? buildScene({ view, size, panel, near, mine, conds, mode, time, layer, picked: spot?.id ?? null, areas, got }) : null;
   const local = near ? mine.filter((s) => islandOf(s) === near) : [];
-  const windOn = layer === 'both' || layer === 'wind';
+  const windOn = layer === 'both';
   const swellOn = layer === 'both' || layer === 'swell';
   const offlineAt = wanted.some((s) => offline[s.id]);
   const hint = noSpots
@@ -339,6 +389,9 @@ export default function MapPage() {
           {/* The chart stays underneath, and shows through if the photos don't load. */}
           <Coast view={view} size={size} />
           {mapStyle !== 'chart' && <Photos key={mapStyle} style={mapStyle} view={view} size={size} />}
+          {windView && <WindLayer view={view} size={size} coarse={wind.drawn.coarse} fine={wind.drawn.fine} active={wind.active} />}
+          {windView && <Shore view={view} size={size} />}
+          {windView && windPoint && !windPoint.spot && <Target x={(toX(windPoint.lon) - view.x) * view.k + size.w / 2} y={(toY(windPoint.lat) - view.y) * view.k + size.h / 2} />}
           <Svg width={size.w} height={size.h} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} accessibilityLabel="Swell and wind arrows">
             {(['wind', 'swell'] as const).map((kind) => {
               const d = scene.marks.filter((m) => m.kind === kind).map((m) => arrow(m.x, m.y, m.from, kind)).join('');
@@ -374,8 +427,8 @@ export default function MapPage() {
             );
           })}
           {near && scene.groups.map((g) => (
-            <Pin key={g.spots[0].id} g={g} conds={conds} settled={settled} mode={mode} time={time} big={view.k >= DETAIL_K} on={g.spots[0].id === picked}
-              onPress={() => (g.spots.length > 1 ? (setPicked(null), fly(closer(g.spots, view, size, inset))) : pick(g.spots[0]))} />
+            <Pin key={g.spots[0].id} g={g} plain={windView} conds={conds} settled={settled} mode={mode} time={time} big={view.k >= DETAIL_K} on={g.spots[0].id === (windView ? windPoint?.spot?.id : picked)}
+              onPress={() => Date.now() - dragged.current > 200 && (g.spots.length > 1 ? (setPicked(null), fly(closer(g.spots, view, size, inset))) : pick(g.spots[0]))} />
           ))}
         </View>
       )}
@@ -391,7 +444,7 @@ export default function MapPage() {
               return { value: i.id, label: i.name, sub: spots ? `${n} ${mode === 'dive' ? 'dive' : 'fishing'} ${n === 1 ? 'spot' : 'spots'}` : undefined };
             })]}
           />
-          <Dropdown label="Map shows" value={layer} onChange={setLayer} options={LAYERS} />
+          <Dropdown label="Map shows" value={layer} onChange={(l) => { setLayer(l); setPicked(null); setWindPoint(null); }} options={LAYERS} />
         </View>
         <View accessibilityRole="radiogroup" accessibilityLabel="Activity" style={{ flexDirection: 'row', gap: 8, pointerEvents: 'box-none' }}>
           {(['dive', 'fish'] as const).map((m) => (
@@ -411,7 +464,13 @@ export default function MapPage() {
       </View>
 
       <View style={s.bottom} onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}>
-        {(swellOn || windOn || mapStyle !== 'chart') && (
+        {windView && (
+          <View style={s.legend}>
+            <WindKey />
+            {mapStyle !== 'chart' && <Text style={[s.keyText, { color: color.muted }]}>Map: USGS</Text>}
+          </View>
+        )}
+        {!windView && (swellOn || windOn || mapStyle !== 'chart') && (
           <View style={s.legend}>
             {swellOn && !noSwell && <Key kind="swell" text="Swell, ft" />}
             {windOn && near && <Key kind="wind" text="Wind, mph" />}
@@ -422,7 +481,9 @@ export default function MapPage() {
         )}
         <View style={s.panel}>
           <View style={s.inner}>
-            {spot ? (
+            {windView ? (
+              <WindPanel point={windPoint} onClose={() => setWindPoint(null)} coarse={wind.coarse} fine={wind.fine} state={wind.state} time={windTime} onTime={setWindTime} />
+            ) : spot ? (
               <SpotCard spot={spot} c={conds[spot.id]} done={!!settled[spot.id]} saved={!!offline[spot.id]} mode={mode} time={time} when={when} onClose={() => setPicked(null)} />
             ) : (
               <View style={{ gap: 8 }}>
@@ -436,7 +497,7 @@ export default function MapPage() {
                 {offlineAt && <Src>No connection. Showing numbers saved on this phone.</Src>}
               </View>
             )}
-            {slots.length > 0 && (
+            {!windView && slots.length > 0 && (
               <TimeStrip slots={slots} selected={time} onSelect={setTime} rating={near ? (k) => bestRating(spot ? [spot] : local, conds, mode, k) : undefined} />
             )}
           </View>
@@ -497,7 +558,7 @@ function buildScene({ view, size, panel, near, mine, conds, mode, time, layer, p
       taken.add([x - 44, y - 18, x + 44, y + 18]);
     }
 
-  const wind = near && (layer === 'both' || layer === 'wind');
+  const wind = near && layer === 'both';
   const arrowAt = (g: Group, kind: Mark['kind']) => {
     // The best-rated spot speaks for a group, like its color does.
     const s0 = [...g.spots].sort((a, b) => (score(b, slotAt(conds[b.id], time), mode) ?? -999) - (score(a, slotAt(conds[a.id], time), mode) ?? -999))[0];
@@ -544,22 +605,22 @@ function buildScene({ view, size, panel, near, mine, conds, mode, time, layer, p
   return { marks, labels, groups };
 }
 
-function Pin({ g, conds, settled, mode, time, big, on, onPress }: {
-  g: Group; conds: Record<string, SpotConditions>; settled: Record<string, true>; mode: Activity; time: string; big: boolean; on: boolean; onPress: () => void;
+function Pin({ g, plain, conds, settled, mode, time, big, on, onPress }: {
+  g: Group; /** In the wind view pins only mark places. */ plain: boolean; conds: Record<string, SpotConditions>; settled: Record<string, true>; mode: Activity; time: string; big: boolean; on: boolean; onPress: () => void;
 }) {
   const many = g.spots.length > 1;
   const first = g.spots[0];
-  const o = slotAt(conds[first.id], time);
+  const o = plain ? undefined : slotAt(conds[first.id], time);
   const r: Rating | null = o?.rating[mode] ?? null;
-  const warn = g.spots.map((x) => spotAlert(conds[x.id], slotAt(conds[x.id], time)?.rating[mode] ?? null)).find((a) => a);
+  const warn = plain ? undefined : g.spots.map((x) => spotAlert(conds[x.id], slotAt(conds[x.id], time)?.rating[mode] ?? null)).find((a) => a);
   const num = mode === 'dive' ? (o?.clarity ? { '<5': '<5', '5–15': '5+', '15–30': '15+', '30–50': '30+', '50+': '50+' }[CLARITY_FT[o.clarity]] : '') : o?.surf ? String(o.surf.hi) : '';
-  const d = many ? 30 : big ? 34 : 22;
+  const d = many ? 30 : big && !plain ? 34 : plain ? 16 : 22;
   const word = r ?? (conds[first.id] || settled[first.id] ? 'not rated' : 'checking');
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      accessibilityLabel={[many ? `${g.spots.length} spots near ${first.name}. Zoom in` : `${first.name}, ${word}`, warn?.event].filter(Boolean).join(', ')}
+      accessibilityLabel={[many ? `${g.spots.length} spots near ${first.name}. Zoom in` : plain ? `Wind at ${first.name}` : `${first.name}, ${word}`, warn?.event].filter(Boolean).join(', ')}
       onPress={onPress}
       style={[s.pin, { left: g.x - 22, top: g.y - 22, zIndex: on ? 2 : 1 }]}
     >

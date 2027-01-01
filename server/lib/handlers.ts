@@ -13,10 +13,11 @@ import { cachedFeed } from './cache.js';
 import { BUOYS, fetchBuoy } from './feeds/ndbc.js';
 import { fetchSurf } from './feeds/surf.js';
 import { LEVEL_STATIONS, TIDE_STATIONS, fetchTidePredictions, fetchWaterLevel } from './feeds/tides.js';
-import { WIND_STATIONS, fetchStationWind } from './feeds/nws.js';
+import { WIND_STATIONS, fetchStationWind, fetchWindForecast } from './feeds/nws.js';
 import { fetchStreamFlow } from './feeds/usgs.js';
 import { fetchAlerts } from './feeds/alerts.js';
 import { SWELL_AREAS, fetchSwellGrid } from './feeds/swellGrid.js';
+import { WIND_BOX, WIND_GRIDS, fetchWindGrid, type WindGridId } from './feeds/windGrid.js';
 import { slotTimes } from './outlook.js';
 import { buildSnapshot, type SnapshotRow } from './snapshot.js';
 
@@ -79,6 +80,43 @@ export async function mapHandler(req: Request, load: typeof fetchSwellGrid = fet
     200,
     { 'cache-control': r.data ? 'public, s-maxage=600, stale-while-revalidate=600' : 'public, s-maxage=30' },
   );
+}
+
+/** How far ahead the wind view goes. */
+const WIND_HOURS = 72;
+
+/** GET /api/wind?grid=hi&t=2027-01-02T02:00:00.000Z  ->  one hour of wind over the islands, now without `t`. */
+export async function windHandler(req: Request, load: typeof fetchWindGrid = fetchWindGrid, now = new Date()): Promise<Response> {
+  const q = new URL(req.url).searchParams;
+  const grid = q.get('grid') ?? '';
+  if (!Object.hasOwn(WIND_GRIDS, grid)) return json({ error: 'Unknown grid' }, 400);
+  const t = q.get('t');
+  const at = t === null ? Math.floor(now.getTime() / HOUR) * HOUR : Date.parse(t);
+  if (!Number.isFinite(at) || at % HOUR !== 0 || at < now.getTime() - 6 * HOUR || at > now.getTime() + (WIND_HOURS + 3) * HOUR)
+    return json({ error: 'Time is out of range' }, 400);
+  const time = new Date(at).toISOString();
+  const r = await cachedFeed(`windgrid:${grid}:${time}`, HOUR, () => load(grid as WindGridId, time, now), now.getTime(), { store: null });
+  return json({ status: r.status, source: r.source, grid: r.data }, 200, {
+    'cache-control': r.data ? 'public, s-maxage=600, stale-while-revalidate=600' : 'public, s-maxage=30',
+  });
+}
+
+/**
+ * GET /api/wind-point?lat=20.9&lon=-156.7  ->  the NWS hourly wind and gust
+ * forecast at a point someone tapped. Rounded to 0.05° (about 5 km) so nearby
+ * taps share one request.
+ */
+export async function windPointHandler(req: Request, load: typeof fetchWindForecast = fetchWindForecast, now = new Date()): Promise<Response> {
+  const q = new URL(req.url).searchParams;
+  const [lat, lon] = ['lat', 'lon'].map((k) => (q.get(k) ? Math.round(Number(q.get(k)) * 20) / 20 : NaN));
+  const b = WIND_BOX;
+  if (!(lat >= b.south && lat <= b.north && lon >= b.west && lon <= b.east)) return json({ error: 'Point is out of range' }, 400);
+  const r = await cachedFeed(`windpoint:${lat},${lon}`, HOUR, () => load(lat, lon, now), now.getTime(), { store: null });
+  const from = now.getTime() - HOUR;
+  const hours = (r.data?.hours ?? []).filter((h) => Date.parse(h.time) > from && Date.parse(h.time) <= now.getTime() + (WIND_HOURS + 3) * HOUR);
+  return json({ status: r.status, source: r.source, hours }, 200, {
+    'cache-control': hours.length ? 'public, s-maxage=1200, stale-while-revalidate=600' : 'public, s-maxage=30',
+  });
 }
 
 // GET /api/history?spot=olowalu  ->  last 7 Hawaii days for that spot

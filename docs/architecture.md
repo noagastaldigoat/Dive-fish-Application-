@@ -60,6 +60,10 @@ On top of that, buoy fallback (`pickBuoy`) switches to an Oahu buoy when a Maui 
 
 `/api/map?area=maui` returns one hour of a PacIOOS SWAN grid, thinned to a point every 2 km (`server/lib/feeds/swellGrid.ts`), plus the planning hours. `t` picks one of those hours. It is cached in memory and on the CDN, not in the database. Wind arrows come from each spot's own `/api/conditions`, so the map and the spot page always agree. The coastline is GSHHG, built into `mobile/src/lib/coast.ts` by `mobile/scripts/build-coast.py`. The Satellite and Roads styles are USGS The National Map tiles (USGSImageryTopo and USGSTopo, public domain, no key); phones load those tiles straight from USGS, and the chart shows through if they fail.
 
+## The wind view
+
+Map shows: Wind draws straight streaks over colors by speed. `/api/wind` returns one hour of the University of Hawaiʻi WRF model (`server/lib/feeds/windGrid.ts`): a 6 km grid for the whole chain and a 2 km grid from Maui County to Oʻahu. That model has no gusts, so a tapped point also asks `/api/wind-point` for the NWS forecast there, and the card names both sources. Drawing is in `mobile/src/components/WindLayer.web.tsx` (canvas); the native version draws still streaks.
+
 ## How the history fills up
 
 A pg_cron job in Supabase calls `GET /api/ingest` every 15 minutes. The endpoint fetches every buoy plus the tides and stores them, whether or not anyone opened the app. `readings` has `unique (feed, observed_at)`, so refetching the same buoy report stores nothing new. Expect about 48 rows per buoy per day, roughly 10,000 rows a month across 7 feeds, which is tiny for the free plan's 500 MB.

@@ -14,6 +14,7 @@ import { parseAlerts } from './feeds/alerts.js';
 import { fetchSurf } from './feeds/surf.js';
 import { TIDE_STATIONS, fetchTidePredictions } from './feeds/tides.js';
 import { SWELL_AREAS, parseSwellGrid, swellGridUrl } from './feeds/swellGrid.js';
+import { WIND_GRIDS, parseWindGrid, windGridUrl, type WindGridId } from './feeds/windGrid.js';
 import { buildConditions } from './conditions.js';
 
 const geo = { accept: 'application/geo+json' };
@@ -42,6 +43,17 @@ export async function runFeedCheck(now = new Date()) {
         return g && { time: g.time, bytes: raw.length, points: g.points.length, sample: g.points.slice(0, 3) };
       }),
     ),
+    ...(Object.keys(WIND_GRIDS) as WindGridId[]).map((id) =>
+      step(`wind map ${id}`, windGridUrl(id, new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000).toISOString()), (raw) => {
+        const g = parseWindGrid(raw);
+        if (!g) return null;
+        const mph = g.u.flatMap((u, i) => (u === null ? [] : [Math.round(Math.hypot(u, g.v[i]!) / 10)])).sort((a, b) => a - b);
+        const mid = Math.floor(g.rows / 2) * g.cols + Math.floor(g.cols / 2);
+        return { ...g, u: g.u[mid], v: g.v[mid], bytes: raw.length, cells: mph.length, mph: [mph[0], mph[mph.length >> 1], mph[mph.length - 1]] };
+      }),
+    ),
+    // A point far from shore: the wind view asks NWS for gusts at wherever someone taps.
+    step('nws point offshore', 'https://api.weather.gov/points/21.5,-158.9', (raw) => parsePoint(raw), geo),
     ...Object.keys(WIND_STATIONS).map((id) =>
       step(`nws obs ${id}${WIND_STATIONS[id].airport ? '' : ' (info)'}`, `https://api.weather.gov/stations/${id}/observations?limit=12`, (raw) => parseObservationList(raw), geo),
     ),

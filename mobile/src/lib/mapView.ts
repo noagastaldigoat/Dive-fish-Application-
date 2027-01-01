@@ -13,6 +13,9 @@ const TOP_LAT = mercator(23);
 export const toX = (lon: number) => (lon + 161) * LON;
 export const toY = (lat: number) => (TOP_LAT - mercator(lat)) * LON;
 
+export const toLon = (x: number) => x / LON - 161;
+export const toLat = (y: number) => (Math.atan(Math.exp(((TOP_LAT - y / LON) * Math.PI) / 180)) * 360) / Math.PI - 90;
+
 /** What is on screen: the unit at the center, and pixels per unit. */
 export interface View {
   x: number;

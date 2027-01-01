@@ -245,13 +245,29 @@ export async function fetchStationWind(id: string, now = new Date()): Promise<Fe
   }
 }
 
+/**
+ * api.weather.gov now and then answers 5xx for a grid that works a moment
+ * later (14 of 67 spots had no wind forecast in the 2027-01-01 backtest, all
+ * fine ten minutes before). Try those once more; a timeout is not retried,
+ * so a slow NWS can't double the wait.
+ */
+async function fetchNws(url: string, timeoutMs: number): Promise<string> {
+  try {
+    return await fetchText(url, timeoutMs, geoJson);
+  } catch (e) {
+    if (!/^HTTP 5\d\d/.test((e as Error).message)) throw e;
+    await new Promise((r) => setTimeout(r, 500));
+    return fetchText(url, timeoutMs, geoJson);
+  }
+}
+
 /** Two calls: /points (which grid cell) then the grid itself. Cache the result. */
 export async function fetchWindForecast(lat: number, lon: number, now = new Date()): Promise<FeedResult<WindForecast>> {
   const source = gridSource(lat, lon);
   const fetchedAt = now.toISOString();
   try {
-    const point = parsePoint(await fetchText(`${API}/points/${lat.toFixed(4)},${lon.toFixed(4)}`, 6000, geoJson));
-    const fc = parseGridWind(await fetchText(point.forecastGridData, 8000, geoJson));
+    const point = parsePoint(await fetchNws(`${API}/points/${lat.toFixed(4)},${lon.toFixed(4)}`, 6000));
+    const fc = parseGridWind(await fetchNws(point.forecastGridData, 8000));
     if (!fc.hours.length) return { status: 'unavailable', data: null, source, fetchedAt, error: 'Forecast has no wind' };
     return { status: 'ok', data: fc, source, fetchedAt };
   } catch (e) {

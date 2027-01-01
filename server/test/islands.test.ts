@@ -80,6 +80,14 @@ describe('spots with no wave buoy', () => {
     expect(c.warnings.join(' ')).toMatch(/swell forecast model is unavailable/);
   });
 
+  it('never call the water clear from a far buoy alone', async () => {
+    const calm = { observedAt: SAMPLE_NOW.toISOString(), waveHeightM: 0.3, dominantPeriodS: 8, meanDirectionDeg: 200, swell: null, windWave: null, waterTempC: null };
+    const far: Feeds = { ...base, ...downExtras, buoy: async (id) => ({ status: 'ok', data: calm, source: { name: `NDBC ${id}`, url: '' }, fetchedAt: '' }) };
+    const c = await buildConditions(spot('kumimi'), SAMPLE_NOW, far);
+    expect(c.swell.significant).not.toBeNull(); // still shown, for reference
+    expect(c.clarity).toMatchObject({ value: null, display: 'Unknown' });
+  });
+
   it('say so in the 7-day history', () => {
     expect(historyFeeds(spot('two-step'))).toEqual([]);
     expect(summarizeHistory(spot('two-step'), [], SAMPLE_NOW)[0].note).toBe('No wave buoy covers this spot.');

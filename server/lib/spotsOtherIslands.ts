@@ -46,7 +46,7 @@ const KAUAI = on('kauai', [
   {
     id: 'lydgate', name: 'Lydgate Park', area: 'East Side', activities: ['dive', 'fish'], lat: 22.0368, lon: -159.3373,
     backupBuoyIds: ['51202'], exposure: { from: 30, to: 150 }, surfShores: ['East'],
-    alertZones: ['HIZ030', 'HIC007', 'PHZ111'], tideStationId: '1611443', streamGaugeId: '16060000',
+    alertZones: ['HIZ030', 'HIC007', 'PHZ111'], tideStationId: '1611443', streamGaugeId: '16071500', // ʻŌpaekaʻa Stream joins the Wailua just upstream
     notes: 'Next to the Wailua River mouth: murky after rain.',
   },
   {
@@ -271,7 +271,7 @@ const HAWAII = on('hawaii', [
   {
     id: 'punaluu', name: 'Punaluʻu Black Sand Beach', area: 'Kaʻū (South)', activities: ['fish'], lat: 19.135, lon: -155.504,
     exposure: { from: 80, to: 200 }, surfShores: ['South', 'East'], surfTable: WINDWARD,
-    alertZones: ['HIZ052', 'HIC001', 'PHZ122'], tideStationId: '1618578', streamGaugeId: '16770500', streamGaugeIsProxy: true,
+    alertZones: ['HIZ052', 'HIC001', 'PHZ122'], tideStationId: '1618578',
     notes: `${APPROX} Keep well away from resting turtles.`,
   },
   {

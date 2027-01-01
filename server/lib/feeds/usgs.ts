@@ -23,7 +23,6 @@ export const STREAM_GAUGES: Record<string, { name: string }> = {
   '16103000': { name: 'Hanalei River' },
   '16097500': { name: 'Halaulani Stream near Kīlauea' },
   '16071500': { name: 'Left Branch ʻŌpaekaʻa Stream' },
-  '16060000': { name: 'South Fork Wailua River' },
   '16031000': { name: 'Waimea River, Kauaʻi' },
   // Oʻahu
   '16247100': { name: 'Mānoa-Pālolo Canal' },
@@ -40,7 +39,6 @@ export const STREAM_GAUGES: Record<string, { name: string }> = {
   '16414200': { name: 'Kaunakakai Gulch' },
   // Hawaiʻi Island
   '16759600': { name: 'Waiʻaha Stream at Hōlualoa' },
-  '16770500': { name: 'Pāʻauʻau Gulch at Pāhala' },
   '16704000': { name: 'Wailuku River at Piʻihonua, Hilo' },
   '16717700': { name: 'Hakalau Stream' },
 };

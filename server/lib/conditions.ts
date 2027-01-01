@@ -197,6 +197,20 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
       ageHours: null,
       note: 'Rule-of-thumb estimate, not a measurement.',
     };
+  } else if (obs && !spot.buoyId) {
+    // A far buoy is reference only here: calling the water clear from another
+    // island's swell would be a guess, so give no estimate until the model is back.
+    clarity = {
+      label: 'Water clarity',
+      value: null,
+      display: 'Unknown',
+      kind: 'estimate',
+      source: { name: 'Estimated by this app from the PacIOOS wave model', url: swan.source.url },
+      observedAt: null,
+      stale: true,
+      ageHours: null,
+      note: 'No estimate: the wave model is unavailable and no buoy covers this spot.',
+    };
   } else if (obs && (buoyAge ?? Infinity) > CLARITY_MAX_INPUT_AGE_HOURS) {
     clarity = {
       label: 'Water clarity',

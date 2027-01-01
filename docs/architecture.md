@@ -58,7 +58,7 @@ On top of that, buoy fallback (`pickBuoy`) switches to an Oahu buoy when a Maui 
 
 ## The map's swell arrows
 
-`/api/map?area=maui` returns one hour of a PacIOOS SWAN grid, thinned to a point every 2 km (`server/lib/feeds/swellGrid.ts`), plus the planning hours. `t` picks one of those hours. It is cached in memory and on the CDN, not in the database. Wind arrows come from each spot's own `/api/conditions`, so the map and the spot page always agree. The coastline is GSHHG, built into `mobile/src/lib/coast.ts` by `mobile/scripts/build-coast.py`.
+`/api/map?area=maui` returns one hour of a PacIOOS SWAN grid, thinned to a point every 2 km (`server/lib/feeds/swellGrid.ts`), plus the planning hours. `t` picks one of those hours. It is cached in memory and on the CDN, not in the database. Wind arrows come from each spot's own `/api/conditions`, so the map and the spot page always agree. The coastline is GSHHG, built into `mobile/src/lib/coast.ts` by `mobile/scripts/build-coast.py`. The Satellite and Roads styles are USGS The National Map tiles (USGSImageryTopo and USGSTopo, public domain, no key); phones load those tiles straight from USGS, and the chart shows through if they fail.
 
 ## How the history fills up
 

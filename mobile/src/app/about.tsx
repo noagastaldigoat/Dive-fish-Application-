@@ -21,6 +21,7 @@ const CREDITS = [
   'Wind stations: Hawaiʻi Mesonet (University of Hawaiʻi) and NOAA, via the National Weather Service.',
   'Stream flow: U.S. Geological Survey (USGS) Water Data.',
   'Map coastline: GSHHG, Paul Wessel and Walter H. F. Smith, GNU LGPL. Not for navigation.',
+  'Satellite and road maps: USGS The National Map, with photos from USDA and USGS. The photos are older and do not show current conditions.',
 ] as const;
 
 export default function About() {

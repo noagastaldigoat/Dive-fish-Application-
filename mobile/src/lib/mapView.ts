@@ -3,10 +3,15 @@ import type { SwellArea } from './api';
 import { COAST } from './coast';
 import type { IslandId, Spot } from './types';
 
-/** One unit is a hundredth of a degree of latitude, about 1.1 km. */
+/**
+ * Web Mercator, so satellite tiles line up, scaled so that one unit is about
+ * 1.1 km around Hawaiʻi.
+ */
 const LON = Math.cos((20.7 * Math.PI) / 180) * 100;
+const mercator = (lat: number) => (Math.log(Math.tan(((45 + lat / 2) * Math.PI) / 180)) * 180) / Math.PI;
+const TOP_LAT = mercator(23);
 export const toX = (lon: number) => (lon + 161) * LON;
-export const toY = (lat: number) => (23 - lat) * 100;
+export const toY = (lat: number) => (TOP_LAT - mercator(lat)) * LON;
 
 /** What is on screen: the unit at the center, and pixels per unit. */
 export interface View {
@@ -43,8 +48,10 @@ const AREA_BOX: Record<SwellArea, Box> = {
   hawaii: around(-156.2, 18.85, -154.7, 20.35),
 };
 
-/** Closest zoom: about 6 km across a phone. */
-export const MAX_K = 70;
+/** Closest zoom: about 1 km across a phone, where roads and beaches show. */
+export const MAX_K = 400;
+/** From here the swell grid is too wide to put an arrow on every screen, so spots show their own. */
+export const CLOSE_K = 50;
 /** From here each spot shows its number and its own wind arrow. */
 export const DETAIL_K = 9;
 
@@ -139,17 +146,54 @@ export class Taken {
   }
 }
 
+/** The most detailed level USGS serves. */
+const MAX_TILE_ZOOM = 16;
+/** The whole world's width, and its left and top edges, in map units. */
+const WORLD = 360 * LON;
+const WORLD_X = toX(-180);
+const WORLD_Y = (TOP_LAT - 180) * LON;
+
+export interface TileSet {
+  z: number;
+  /** First column and row, and how many of each. */
+  x: number;
+  y: number;
+  cols: number;
+  rows: number;
+}
+/** The photo or road map tiles that cover the screen. `coarser` picks a wider, blurrier level. */
+export function tilesFor(v: View, size: Size, coarser = 0): TileSet {
+  const z = Math.max(3, Math.min(MAX_TILE_ZOOM, Math.ceil(Math.log2((v.k * WORLD) / 256))) - coarser);
+  const unit = WORLD / 2 ** z;
+  const b = visible(v, size);
+  const x = Math.floor((b[0] - WORLD_X) / unit);
+  const y = Math.floor((b[1] - WORLD_Y) / unit);
+  return { z, x, y, cols: Math.floor((b[2] - WORLD_X) / unit) - x + 1, rows: Math.floor((b[3] - WORLD_Y) / unit) - y + 1 };
+}
+/** Where a tile set's corner sits on screen, and how much its 256 px tiles are scaled. */
+export function placeTiles(t: TileSet, v: View, size: Size) {
+  const unit = WORLD / 2 ** t.z;
+  return {
+    left: (WORLD_X + t.x * unit - v.x) * v.k + size.w / 2,
+    top: (WORLD_Y + t.y * unit - v.y) * v.k + size.h / 2,
+    scale: (unit * v.k) / 256,
+  };
+}
+
 /** Land outlines as points, for asking whether a mark would sit on land. */
-const LAND = COAST.flatMap(({ box, d }) => {
-  const path = d[1];
+const outlines = (detail: 1 | 2) => COAST.flatMap(({ box, d }) => {
+  const path = d[detail];
   if (!path) return [];
   const n = (path.match(/-?\d+/g) ?? []).map(Number);
   const pts: [number, number][] = [[n[0], n[1]]];
   for (let i = 2; i + 1 < n.length; i += 2) pts.push([pts[pts.length - 1][0] + n[i], pts[pts.length - 1][1] + n[i + 1]]);
   return [{ box, pts: pts.map(([x, y]) => [x / 100, y / 100] as const) }];
 });
-export function onLand(x: number, y: number): boolean {
-  return LAND.some(({ box, pts }) => {
+const LAND = outlines(1);
+let fineLand: typeof LAND | null = null;
+/** `fine` uses the full outline: slower, for close zooms with few marks. */
+export function onLand(x: number, y: number, fine = false): boolean {
+  return (fine ? (fineLand ??= outlines(2)) : LAND).some(({ box, pts }) => {
     if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) return false;
     let inside = false;
     for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {

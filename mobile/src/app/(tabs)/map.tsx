@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { Image, PanResponder, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Svg, { G, Path } from 'react-native-svg';
 import { RatingDot, TimeStrip } from '../../components/Conditions';
@@ -7,12 +7,12 @@ import { getSwellMap, type SwellArea, type SwellMap } from '../../lib/api';
 import { COAST } from '../../lib/coast';
 import { ISLANDS, islandName, islandOf } from '../../lib/islands';
 import {
-  CHAIN, DETAIL_K, ISLAND_BOX, Taken, areasIn, clamp, fit, gridStep, groupBox, groupSpots, islandInView, middle, onLand, overlaps, toX, toY, visible, zoomAt,
-  type Box, type Group, type Size, type View as MapView,
+  CHAIN, CLOSE_K, DETAIL_K, ISLAND_BOX, Taken, areasIn, clamp, fit, gridStep, groupBox, groupSpots, islandInView, middle, onLand, placeTiles, tilesFor, overlaps, toX, toY, visible, zoomAt,
+  MAX_K, type Box, type Group, type Size, type TileSet, type View as MapView,
 } from '../../lib/mapView';
-import { setMode, useMode } from '../../lib/prefs';
+import { setMapStyle, setMode, useMapStyle, useMode, type MapStyle } from '../../lib/prefs';
 import { CLARITY_FT, areaName, bestRating, score, slotAt, slotLabel, spotAlert, surfText } from '../../lib/rank';
-import type { Activity, IslandId, Rating, Spot, SpotConditions } from '../../lib/types';
+import type { Activity, IslandId, OutlookSlot, Rating, Spot, SpotConditions } from '../../lib/types';
 import { useConditions, useSpots } from '../../lib/useConditions';
 import { Body, CloseIcon, ChevronRight, Display, Dropdown, MinusIcon, PlusIcon, Src, color, font, ratingColor } from '../../design';
 
@@ -23,13 +23,32 @@ const LAYERS: { value: Layer; label: string; sub: string }[] = [
   { value: 'wind', label: 'Wind', sub: 'Speed and direction' },
   { value: 'spots', label: 'Spots only', sub: 'No arrows' },
 ];
-const SWELL = '#0B5D64';
+const STYLES: { value: MapStyle; label: string; sub: string }[] = [
+  { value: 'satellite', label: 'Satellite', sub: 'Photos with towns and roads' },
+  { value: 'roads', label: 'Roads', sub: 'Towns, roads and land height' },
+  { value: 'chart', label: 'Chart', sub: 'Simple, easiest to read' },
+];
+/** Arrow colors, and the outline and number plate that lift them off a photo or a road map. */
+const ON_CHART = { swell: '#0B5D64', wind: '#1A1E24' };
+const INK: Record<MapStyle, { swell: string; wind: string; halo: string | null; plate: string | null }> = {
+  chart: { ...ON_CHART, halo: null, plate: null },
+  roads: { ...ON_CHART, halo: '#FFFFFF', plate: 'rgba(255,255,255,0.85)' },
+  satellite: { swell: '#98DDD9', wind: '#FFFFFF', halo: '#1A1E24', plate: 'rgba(26,30,36,0.72)' },
+};
 const TOP = 124;
 const REFRESH_MS = 10 * 60_000;
 
 const WORDS = ['North', 'Northeast', 'East', 'Southeast', 'South', 'Southwest', 'West', 'Northwest'];
 const dirWord = (deg: number | null | undefined) => (deg === null || deg === undefined ? '' : WORDS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]);
 const feet = (ft: number) => (ft < 1 ? '<1' : String(Math.round(ft)));
+
+/** The wave model's hour at a spot nearest the chosen time. */
+function swellHour(c: SpotConditions | undefined, o: OutlookSlot | undefined) {
+  if (!c || !o) return null;
+  const gap = (h: { time: string }) => Math.abs(Date.parse(h.time) - Date.parse(o.time));
+  const best = c.swell.forecastHours.filter((h) => h.value !== null).sort((a, b) => gap(a) - gap(b))[0];
+  return best && gap(best) <= 90 * 60_000 ? best : null;
+}
 
 /** Swell for each stretch of water in view, one hour at a time. */
 function useSwell(areas: SwellArea[], slot: string, on: boolean) {
@@ -81,6 +100,43 @@ const Coast = memo(function Coast({ view, size }: { view: MapView; size: Size })
   );
 });
 
+/**
+ * USGS The National Map: aerial and satellite photos with place names and
+ * roads, or its topographic map. Public domain, no key. Tiles load straight
+ * from USGS.
+ */
+const TILES = {
+  satellite: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile',
+  roads: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile',
+} as const;
+const Tiles = memo(function Tiles({ from, z, x, y, cols, rows }: TileSet & { from: string }) {
+  return Array.from({ length: cols * rows }, (_, i) => {
+    const [c, r] = [i % cols, Math.floor(i / cols)];
+    return (
+      <Image
+        key={`${x + c}/${y + r}`}
+        source={{ uri: `${from}/${z}/${y + r}/${x + c}` }}
+        accessible={false}
+        // A hair over 256, so no seams show between scaled tiles.
+        style={{ position: 'absolute', left: c * 256, top: r * 256, width: 256.6, height: 256.6 }}
+      />
+    );
+  });
+});
+
+/** A wider, blurrier level sits underneath, so moving doesn't flash empty squares. */
+function Photos({ view, size, style }: { view: MapView; size: Size; style: 'satellite' | 'roads' }) {
+  return [3, 0].map((coarser) => {
+    const t = tilesFor(view, size, coarser);
+    const { left, top, scale } = placeTiles(t, view, size);
+    return (
+      <View key={coarser} aria-hidden style={{ position: 'absolute', left: 0, top: 0, width: 1, height: 1, pointerEvents: 'none', transformOrigin: '0 0', transform: [{ translateX: left }, { translateY: top }, { scale }] }}>
+        <Tiles from={TILES[style]} {...t} />
+      </View>
+    );
+  });
+}
+
 /** Arrows point the way the swell or wind is going; the words say where it comes from. */
 function arrow(x: number, y: number, from: number, kind: 'swell' | 'wind'): string {
   const a = ((from + 180) * Math.PI) / 180;
@@ -101,6 +157,8 @@ interface Mark {
 
 export default function MapPage() {
   const mode = useMode();
+  const mapStyle = useMapStyle();
+  const ink = INK[mapStyle];
   const { spots, failed: noSpots } = useSpots();
   const [size, setSize] = useState<Size | null>(null);
   const [panel, setPanel] = useState(150);
@@ -242,7 +300,13 @@ export default function MapPage() {
     // The card is taller than the panel it replaces; keep the spot above it.
     fly({ k, x: toX(s.lon), y: toY(s.lat) + (Math.max(panel, 290) - TOP) / 2 / k });
   };
-  const zoom = (f: number) => view && size && fly({ ...clamp(zoomAt(view, f, size.w / 2, (TOP + size.h - panel) / 2, size), size, inset) });
+  const zoom = (f: number) => {
+    if (!view || !size) return;
+    // Around the picked spot, so it doesn't slide under the card; else around the middle.
+    const at = spot && { x: (toX(spot.lon) - view.x) * view.k + size.w / 2, y: (toY(spot.lat) - view.y) * view.k + size.h / 2 };
+    const seen = at && at.x > 0 && at.x < size.w && at.y > TOP && at.y < size.h - panel;
+    fly(clamp(zoomAt(view, f, seen ? at.x : size.w / 2, seen ? at.y : (TOP + size.h - panel) / 2, size), size, inset));
+  };
   const goIsland = (v: IslandId | 'all') => {
     setPicked(null);
     if (size) fly(fit(v === 'all' ? CHAIN : ISLAND_BOX[v], size, inset));
@@ -272,13 +336,24 @@ export default function MapPage() {
     >
       {view && size && scene && (
         <View style={[StyleSheet.absoluteFill, webTouch]} {...pan.panHandlers}>
+          {/* The chart stays underneath, and shows through if the photos don't load. */}
           <Coast view={view} size={size} />
+          {mapStyle !== 'chart' && <Photos key={mapStyle} style={mapStyle} view={view} size={size} />}
           <Svg width={size.w} height={size.h} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} accessibilityLabel="Swell and wind arrows">
-            <Path d={scene.marks.filter((m) => m.kind === 'wind').map((m) => arrow(m.x, m.y, m.from, 'wind')).join('')} stroke={color.ink} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            <Path d={scene.marks.filter((m) => m.kind === 'swell').map((m) => arrow(m.x, m.y, m.from, 'swell')).join('')} stroke={SWELL} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            {(['wind', 'swell'] as const).map((kind) => {
+              const d = scene.marks.filter((m) => m.kind === kind).map((m) => arrow(m.x, m.y, m.from, kind)).join('');
+              const w = kind === 'swell' ? 3 : 1.8;
+              const line = { d, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+              return (
+                <G key={kind}>
+                  {ink.halo && <Path {...line} stroke={ink.halo} strokeOpacity={0.8} strokeWidth={w + 3} />}
+                  <Path {...line} stroke={ink[kind]} strokeWidth={w} />
+                </G>
+              );
+            })}
           </Svg>
           {scene.marks.map((m, i) => (
-            <Text key={i} style={[s.mark, { left: m.x - 20, top: m.y + 12, color: m.kind === 'swell' ? SWELL : color.ink }]}>{m.text}</Text>
+            <Text key={i} style={[s.mark, { left: m.x - 7 - m.text.length * 4, width: 14 + m.text.length * 8, top: m.y + 13, color: ink[m.kind] }, ink.plate && { backgroundColor: ink.plate }]}>{m.text}</Text>
           ))}
           {scene.labels.map((n) => (
             <Text key={n.id} numberOfLines={1} style={[s.name, { left: n.x, top: n.y, width: n.w }]}>{n.text}</Text>
@@ -318,12 +393,14 @@ export default function MapPage() {
           />
           <Dropdown label="Map shows" value={layer} onChange={setLayer} options={LAYERS} />
         </View>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Activity" style={{ flexDirection: 'row', gap: 8 }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Activity" style={{ flexDirection: 'row', gap: 8, pointerEvents: 'box-none' }}>
           {(['dive', 'fish'] as const).map((m) => (
             <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: mode === m }} onPress={() => setMode(m)} style={[s.modeBtn, mode === m && { backgroundColor: color.accent }]}>
               <Text style={[s.modeText, mode === m && { color: color.onAccent }]}>{m === 'dive' ? 'Dive' : 'Fish'}</Text>
             </Pressable>
           ))}
+          <View style={{ flex: 1, pointerEvents: 'none' }} />
+          <Dropdown label="Map style" value={mapStyle} onChange={setMapStyle} options={STYLES} />
         </View>
       </View>
 
@@ -334,12 +411,13 @@ export default function MapPage() {
       </View>
 
       <View style={s.bottom} onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}>
-        {(swellOn || windOn) && (
+        {(swellOn || windOn || mapStyle !== 'chart') && (
           <View style={s.legend}>
             {swellOn && !noSwell && <Key kind="swell" text="Swell, ft" />}
             {windOn && near && <Key kind="wind" text="Wind, mph" />}
             {swellOn && noSwell && <Text style={s.keyText}>Swell model not answering</Text>}
             {windOn && !near && <Text style={s.keyText}>Zoom in for wind</Text>}
+            {mapStyle !== 'chart' && <Text style={[s.keyText, { color: color.muted }]}>Map: USGS</Text>}
           </View>
         )}
         <View style={s.panel}>
@@ -374,7 +452,7 @@ const NUDGE: Record<IslandId, [number, number]> = { kauai: [4, -38], oahu: [-10,
 /** Zoom far enough to pull a group apart, always by a clear step. */
 function closer(spots: Spot[], v: MapView, size: Size, inset: { top: number; bottom: number }): MapView {
   const to = fit(groupBox(spots), size, inset);
-  const k = Math.min(70, Math.max(to.k, v.k * 1.8));
+  const k = Math.min(MAX_K, Math.max(to.k, v.k * 1.8));
   const m = middle(groupBox(spots));
   return { k, x: m.x, y: m.y + (inset.bottom - inset.top) / 2 / k };
 }
@@ -408,7 +486,7 @@ function buildScene({ view, size, panel, near, mine, conds, mode, time, layer, p
 
   // An arrow and its number, clear of land: dark marks vanish on dark ground.
   const wet = (x: number, y: number) =>
-    [[0, 0], [0, -13], [-11, -9], [11, -9], [-9, 22], [9, 22]].every(([a, b]) => !onLand(view.x + (x + a - size.w / 2) / view.k, view.y + (y + b - size.h / 2) / view.k));
+    [[0, 0], [0, -13], [-11, -9], [11, -9], [-9, 22], [9, 22]].every(([a, b]) => !onLand(view.x + (x + a - size.w / 2) / view.k, view.y + (y + b - size.h / 2) / view.k, view.k >= CLOSE_K));
   const onScreen = (x: number, y: number) => x > -20 && x < size.w + 20 && y > -20 && y < size.h + 20;
   const groups = near ? groupSpots(mine, view, size, picked).filter((g) => onScreen(g.x, g.y)) : [];
   for (const g of groups) taken.add([g.x - 20, g.y - 20, g.x + 20, g.y + 20]);
@@ -420,19 +498,22 @@ function buildScene({ view, size, panel, near, mine, conds, mode, time, layer, p
     }
 
   const wind = near && (layer === 'both' || layer === 'wind');
-  const windAt = (g: Group) => {
+  const arrowAt = (g: Group, kind: Mark['kind']) => {
     // The best-rated spot speaks for a group, like its color does.
     const s0 = [...g.spots].sort((a, b) => (score(b, slotAt(conds[b.id], time), mode) ?? -999) - (score(a, slotAt(conds[a.id], time), mode) ?? -999))[0];
-    const w = slotAt(conds[s0.id], time)?.wind;
-    if (!w || w.directionDeg === null) return;
+    const o = slotAt(conds[s0.id], time);
+    const swell = kind === 'swell' ? swellHour(conds[s0.id], o) : null;
+    const from = kind === 'wind' ? o?.wind?.directionDeg : swell?.directionDeg;
+    if (from === null || from === undefined) return;
+    const text = kind === 'wind' ? String(o!.wind!.mph) : feet(swell!.value!);
     // Out to sea from the spot, so it doesn't cover the shore.
-    const { from, to } = s0.exposure;
-    const sea = from + ((to - from + 360) % 360) / 2;
+    const arc = s0.exposure;
+    const sea = arc.from + ((arc.to - arc.from + 360) % 360) / 2;
     for (const turn of [0, 35, -35, 70, -70])
-      for (const r of [50, 68]) {
+      for (const r of [50, 68, 96]) {
         const a = ((sea + turn) * Math.PI) / 180;
         const [x, y] = [g.x + r * Math.sin(a), g.y - r * Math.cos(a)];
-        if (wet(x, y) && taken.claim([x - 16, y - 15, x + 16, y + 27])) return void marks.push({ x, y, from: w.directionDeg, text: String(w.mph), kind: 'wind' });
+        if (wet(x, y) && taken.claim([x - 16, y - 15, x + 16, y + 27])) return void marks.push({ x, y, from, text, kind });
       }
   };
   const label = (g: Group) => {
@@ -442,10 +523,12 @@ function buildScene({ view, size, panel, near, mine, conds, mode, time, layer, p
       if (x > 4 && x + w < size.w - 4 && taken.claim([x, y, x + w, y + 20])) return void labels.push({ id: g.spots[0].id, text: g.spots[0].name, x, y, w });
   };
   const order = [...groups].sort((a, b) => Number(b.spots[0].id === picked) - Number(a.spots[0].id === picked));
-  if (wind) order.forEach(windAt);
+  const swellOn = layer === 'both' || layer === 'swell';
+  if (swellOn && view.k >= CLOSE_K) order.forEach((g) => arrowAt(g, 'swell'));
+  if (wind) order.forEach((g) => arrowAt(g, 'wind'));
   order.filter((g) => g.spots.length === 1).forEach(label);
 
-  if (layer === 'both' || layer === 'swell') {
+  if (swellOn) {
     // The whole chain leaves little room between names, so there any point that fits will do.
     const step = near ? gridStep(view.k) : 4;
     for (const a of areas)
@@ -496,10 +579,7 @@ function SpotCard({ spot, c, done, saved, mode, time, when, onClose }: {
   const o = slotAt(c, time);
   const r = o?.rating[mode] ?? null;
   const alert = spotAlert(c, r);
-  // The model hour nearest the chosen time; the app's "now" reading for now.
-  const at = o ? Date.parse(o.time) : NaN;
-  const hour = c?.swell.forecastHours.filter((h) => h.value !== null).sort((a, b) => Math.abs(Date.parse(a.time) - at) - Math.abs(Date.parse(b.time) - at))[0];
-  const swell = hour && Math.abs(Date.parse(hour.time) - at) <= 90 * 60_000 ? hour : null;
+  const swell = swellHour(c, o);
   const act = mode === 'dive' ? 'diving' : 'fishing';
   const text = r ? `${r} for ${act} ${when}` : c || done ? 'Not enough data to rate it' : 'Checking…';
   const cells = [
@@ -541,7 +621,7 @@ function SpotCard({ spot, c, done, saved, mode, time, when, onClose }: {
 const Key = ({ kind, text }: { kind: 'swell' | 'wind'; text: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
     <Svg width={30} height={16}>
-      <Path d={arrow(15, kind === 'wind' ? 6 : 8, 270, kind)} stroke={kind === 'swell' ? SWELL : color.ink} strokeWidth={kind === 'swell' ? 3 : 1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={arrow(15, kind === 'wind' ? 6 : 8, 270, kind)} stroke={ON_CHART[kind]} strokeWidth={kind === 'swell' ? 3 : 1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
     <Text style={s.keyText}>{text}</Text>
   </View>
@@ -558,7 +638,7 @@ const s = StyleSheet.create({
   modeText: { fontFamily: font.bodySemi, fontSize: 15, color: color.ink },
   zoom: { position: 'absolute', right: 16, top: TOP + 4, borderRadius: 12, borderWidth: 1.5, borderColor: color.ink, backgroundColor: color.card, overflow: 'hidden' },
   zoomBtn: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
-  mark: { position: 'absolute', width: 40, textAlign: 'center', fontFamily: font.bodySemi, fontSize: 12, lineHeight: 15, pointerEvents: 'none' },
+  mark: { position: 'absolute', borderRadius: 7, textAlign: 'center', fontFamily: font.bodySemi, fontSize: 12, lineHeight: 15, pointerEvents: 'none' },
   name: { position: 'absolute', height: 20, lineHeight: 20, textAlign: 'center', borderRadius: 6, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.94)', fontFamily: font.bodySemi, fontSize: 13, color: color.ink, pointerEvents: 'none' },
   pin: { position: 'absolute', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   halo: { boxShadow: '0 0 0 2px #FFFFFF' },
@@ -569,7 +649,7 @@ const s = StyleSheet.create({
   pill: { height: 32, paddingHorizontal: 11, borderRadius: 16, borderWidth: 1.5, borderColor: color.ink, backgroundColor: color.card, justifyContent: 'center' },
   pillText: { fontFamily: font.bodySemi, fontSize: 14, color: color.ink },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, pointerEvents: 'box-none' },
-  legend: { flexDirection: 'row', alignSelf: 'flex-start', gap: 14, marginLeft: 16, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.94)', pointerEvents: 'none' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'flex-start', columnGap: 14, marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.94)', pointerEvents: 'none' },
   keyText: { fontFamily: font.body, fontSize: 14, color: color.ink },
   panel: { backgroundColor: color.card, borderTopWidth: 1, borderColor: color.ink, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
   inner: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: 12 },

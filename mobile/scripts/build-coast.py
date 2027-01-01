@@ -13,7 +13,14 @@ import array, json, math, pathlib, sys
 from shapely.geometry import Polygon
 
 src = pathlib.Path(sys.argv[1])
-K = math.cos(math.radians(20.7))
+K = math.cos(math.radians(20.7)) * 100
+
+def mercator(lat):
+    return math.degrees(math.log(math.tan(math.radians(45 + lat / 2))))
+
+def unit(x, y):
+    return (x + 161) * K, (mercator(23) - mercator(y)) * K
+
 W, S, E, N = -160.7, 18.7, -154.6, 22.5  # the eight main islands
 
 land = []
@@ -32,7 +39,7 @@ with open(src / 'gshhs_f.dat', 'rb') as f:
 def path(pts, tolerance):
     """SVG path with whole-number relative steps, or None when it shrinks to nothing."""
     p = Polygon(pts).simplify(tolerance)
-    ring = [(round((x + 161) * K * 10000), round((23 - y) * 10000)) for x, y in list(p.exterior.coords)[:-1]]
+    ring = [tuple(round(v * 100) for v in unit(x, y)) for x, y in list(p.exterior.coords)[:-1]]
     if p.area < tolerance ** 2 * 4 or len(ring) < 3:
         return None
     out, at = f'M{ring[0][0]} {ring[0][1]}l', ring[0]
@@ -45,7 +52,7 @@ def path(pts, tolerance):
 
 shapes = []
 for pts in sorted(land, key=lambda p: -Polygon(p).area):
-    xs, ys = [(x + 161) * K * 100 for x, _ in pts], [(23 - y) * 100 for _, y in pts]
+    xs, ys = zip(*(unit(x, y) for x, y in pts))
     d = [path(pts, t) for t in (0.004, 0.0012, 0.0003)]
     if d[2]:
         shapes.append({'box': [round(v, 2) for v in (min(xs), min(ys), max(xs), max(ys))], 'd': d})

@@ -13,11 +13,12 @@ const MAX_WAIT_MS = 4000;
 let finished = Platform.OS !== 'web' || typeof document === 'undefined';
 let capped = false;
 
-/** Moves the bar and shows "9 of 22 spots". */
+/** Fills the sonar ring and shows "9 of 22 spots". */
 export function launchProgress(done: number, total: number) {
   if (finished || total <= 0) return;
   const bar = document.getElementById('launch-bar');
-  if (bar) bar.style.transform = `scaleX(${Math.max(0.04, Math.min(1, done / total))})`;
+  // The ring's path is 100 long, so the offset is the percentage still to come.
+  if (bar) bar.style.strokeDashoffset = `${100 - 100 * Math.max(0.02, Math.min(1, done / total))}`;
   const count = document.getElementById('launch-count');
   if (count) count.textContent = `${done} of ${total} spots`;
 }

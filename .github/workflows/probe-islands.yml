@@ -4,7 +4,9 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 4
+    strategy: { fail-fast: false, matrix: { part: [general, oahu, kauai, molokai, lanai, hawaii] } }
+    env: { PART: '${{ matrix.part }}' }
     defaults: { run: { working-directory: server } }
     steps:
       - uses: actions/checkout@v5

@@ -7,7 +7,7 @@ import { distanceKm } from '../lib/util.js';
 const UA = { 'User-Agent': 'hawaii-conditions-app/0.1 (feed check)' };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function txt(u: string, h: Record<string, string> = {}) {
-  const r = await fetch(u, { headers: { ...UA, ...h }, signal: AbortSignal.timeout(30000) });
+  const r = await fetch(u, { headers: { ...UA, ...h }, signal: AbortSignal.timeout(12000) });
   const t = await r.text();
   if (!r.ok) throw new Error(`${r.status} ${t.slice(0, 120)}`);
   return t;
@@ -26,6 +26,8 @@ const SPOTS: S[] = [
 const near = <T extends { lat: number; lon: number }>(la: number, lo: number, xs: T[], n: number) =>
   xs.map((x) => ({ ...x, km: Math.round(distanceKm(la, lo, x.lat, x.lon)) })).sort((a, b) => a.km - b.km).slice(0, n);
 const now = new Date();
+const PART = process.env.PART ?? '';
+if (PART === 'general') {
 
 await tr('erddap', async () => {
   const c = await txt('https://pae-paha.pacioos.hawaii.edu/erddap/search/index.csv?page=1&itemsPerPage=100&searchFor=swan');
@@ -63,13 +65,14 @@ await tr('wind', async () => {
   say('WIND stations', all.length);
   const st = all.map((f) => ({ id: f.properties.stationIdentifier, name: f.properties.name, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }));
   const use = st.filter((x) => SPOTS.some((s) => distanceKm(s[2], s[3], x.lat, x.lon) <= 12) || /^PH/.test(x.id));
-  for (const x of use) { const f = await fetchStationWind(x.id); if (f.data) wind.push({ ...x, st: f.status }); say('WIND', x.id, x.lat.toFixed(4), x.lon.toFixed(4), x.name, f.status, f.data ? `${f.data.observedAt} ${f.data.speedMph}` : f.error); }
+  for (let i = 0; i < use.length; i += 8) await Promise.all(use.slice(i, i + 8).map(async (x) => { const f = await fetchStationWind(x.id); say('WIND', x.id, x.lat.toFixed(4), x.lon.toFixed(4), x.name, f.status, f.data ? `${f.data.observedAt} ${f.data.speedMph}` : f.error); }));
 });
 let gauges: any[] = [];
 await tr('usgs', async () => {
   let u = 'https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?f=json&parameter_code=00060&bbox=-160.6,18.8,-154.7,22.4&limit=500';
   const a = await j(u);
   for (const f of a.features) { const p = f.properties, [lo, la] = f.geometry.coordinates; if (Date.now() - Date.parse(p.time) < 3 * 86400000) gauges.push({ id: p.monitoring_location_id.replace('USGS-', ''), lat: la, lon: lo, t: p.time, v: p.value }); }
+  for (const g of gauges) say('GAUGE', g.id, g.lat.toFixed(4), g.lon.toFixed(4), g.v);
   say('USGS live discharge gauges', gauges.length, 'of', a.features.length);
 });
 await tr('srf', async () => {
@@ -77,14 +80,17 @@ await tr('srf', async () => {
   const p = await j(l['@graph'][0]['@id']);
   say('SRF', p.issuanceTime, JSON.stringify(p.productText.split('\n').filter((x: string) => /^(HIZ|[A-Z][A-Za-z ,]+-$)|Facing/.test(x))));
 });
+}
 const DS: Record<string, string[]> = { oahu: ['swan_oahu'], kauai: ['swan_kauai'], molokai: ['swan_maui'], lanai: ['swan_maui'], hawaii: ['swan_bigi', 'swan_hawaii', 'swan_bigisland'] };
 const names = new Map<string, string>();
-for (const [isl, n, la, lo, q] of SPOTS) {
+const mine = SPOTS.filter((s) => s[0] === PART);
+await Promise.all([(async () => { for (const [isl, n, la, lo, q] of mine) {
   await tr(`geo ${n}`, async () => {
     const r = await j(`https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=-160.6,22.4,-154.7,18.8&bounded=1&q=${encodeURIComponent(q)}`);
     say('GEO', isl, n, r[0] ? `${(+r[0].lat).toFixed(4)},${(+r[0].lon).toFixed(4)} off ${distanceKm(la, lo, +r[0].lat, +r[0].lon).toFixed(1)}km ${r[0].display_name.slice(0, 70)}` : 'none');
   });
   await sleep(1100);
+} })(), (async () => { for (let i = 0; i < mine.length; i += 3) await Promise.all(mine.slice(i, i + 3).map(async ([isl, n, la, lo]) => {
   await tr(`zones ${n}`, async () => {
     const z = new Set<string>();
     for (const [dy, dx] of [[0, 0], [0.012, 0], [-0.012, 0], [0, 0.012], [0, -0.012]]) {
@@ -98,6 +104,5 @@ for (const [isl, n, la, lo, q] of SPOTS) {
     const h = fc && swanNow(fc, now);
     say('SWANPT', isl, n, ds, fc ? `cell ${fc.distanceKm}km hours ${fc.hours.length} now ${h?.heightM?.toFixed(2)}m` : 'no cell');
   });
-  say('NEAR', isl, n, JSON.stringify({ tide: near(la, lo, tide, 2).map((t) => `${t.id}:${t.km}`), wind: near(la, lo, wind, 3).map((t) => `${t.id}:${t.km}`), usgs: near(la, lo, gauges, 3).map((t) => `${t.id}:${t.km}`) }));
-}
+})); })()]);
 say('ZONENAMES', JSON.stringify([...names]));

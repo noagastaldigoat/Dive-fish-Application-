@@ -21,7 +21,16 @@ def wrf(ds,tag):
     for k,(a,o) in P.items():
         r=min(rows,key=lambda r:(r[0]-a)**2+(r[1]-o)**2)
         if abs(r[0]-a)<.06 and abs(r[1]-o)<.06: R[k][tag]='%.0f@%d'%(math.hypot(r[2],r[3])*2.23694,dirn(r[2],r[3]))
-wrf('wrf_hi','wrf6'); wrf('wrf_mo','wrf2')
+for gid in ('hi','mo'):
+    d=get('https://dive-fish-application-server.vercel.app/api/wind?grid=%s&t=%s'%(gid,now.strftime('%Y-%m-%dT%H:00:00.000Z')))
+    G=d and json.loads(d).get('grid')
+    print('live map grid',gid,G and G['time'])
+    for k,(a,o) in P.items():
+        if not G: break
+        r=round((a-G['lat0'])/G['dLat']);c=round((o-G['lon0'])/G['dLon'])
+        if 0<=r<G['rows'] and 0<=c<G['cols']:
+            u=G['u'][r*G['cols']+c];v=G['v'][r*G['cols']+c]
+            if u is not None: R[k]['map-'+gid]='%.0f@%d'%(math.hypot(u,v)/10,dirn(u,v))
 f=lambda q:None if q is None or q.get('value') is None else q['value']*.621371
 for s in ST:
     d=get('https://api.weather.gov/stations/%s/observations?limit=4'%s,15)
@@ -36,7 +45,10 @@ def grib(data,tag,fn,when=None):
         while True:
             g=ec.codes_grib_new_from_file(fh)
             if g is None:break
-            k=lambda q:ec.codes_get(g,q,ktype=str)
+            
+            def k(q):
+                try: return ec.codes_get(g,q,ktype=str)
+                except Exception: return '-'
             vt=k('validityDate')+k('validityTime').zfill(4)
             if n<2 or n==8: print(tag,n,{q:k(q) for q in ['shortName','units','dataDate','dataTime','validityDate','validityTime','gridType','Ni','Nj','dataRepresentationTemplateNumber','orderOfSpatialDifferencing','numberOfMissing','totalLength','bitsPerValue','typeOfLevel','level']})
             if fn(k('shortName'),vt):
@@ -47,18 +59,25 @@ def grib(data,tag,fn,when=None):
                     except Exception as e: R[p][tag]='err'
             n+=1; ec.codes_release(g)
     print(tag,'messages',n,'bytes',len(data))
+import base64
+def dump(name,d):
+    # first message only (WMO header and all), as base64, to test our own reader against eccodes
+    i=d.index(b'GRIB'); n=int.from_bytes(d[i+8:i+16],'big'); b=base64.b64encode(d[max(0,i-60):i+n]).decode()
+    for j in range(0,len(b),3000): print('B64',name,b[j:j+3000])
+    g=ec.codes_new_from_message(d[i:i+n]); v=ec.codes_get_values(g)
+    print('VAL',name,len(v),[round(float(x),3) for x in v[::4801]],{q:ec.codes_get(g,q) for q in ['latitudeOfFirstGridPointInDegrees','longitudeOfFirstGridPointInDegrees','latitudeOfLastGridPointInDegrees','longitudeOfLastGridPointInDegrees','scanningMode']})
 nd='https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndfd/AR.hawaii/'
-ix=get(nd+'VP.001-003/'); print(re.sub('<[^>]+>',' ',(ix or b'').decode())[:6000])
+ix=get(nd+'VP.001-003/')
 for e in ['wspd','wdir','wgust']:
     d=get(nd+'VP.001-003/ds.%s.bin'%e)
     if d:
         T=[]
         def fn(s,vt): 
             T.append(vt); return abs((D.datetime.strptime(vt,'%Y%m%d%H%M').replace(tzinfo=D.timezone.utc)-now).total_seconds())<=10800
-        grib(d,'ndfd',fn); print(e,T)
-ix=get('https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndgd/GT.rtma/AR.hawaii/RT.%02d/'%(now.hour)); print(re.sub('<[^>]+>',' ',(ix or b'').decode())[:2500])
-for e in ['wspd','wdir']:
+        grib(d,'ndfd',fn); dump(e,d)
+ix=get('https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndgd/GT.rtma/AR.hawaii/RT.%02d/'%(now.hour))
+for e in ['wspd','wdir','wgust']:
   for h in (0,1,2):
     d=get('https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndgd/GT.rtma/AR.hawaii/RT.%02d/ds.%s.bin'%((now.hour-h)%24,e))
-    if d: grib(d,'rtma-%d'%h,lambda s,v:True); break
+    if d: grib(d,'rtma-%d'%h,lambda s,v:True); dump('rtma-'+e,d); break
 for k in P: print(k.ljust(11),json.dumps(R[k]))

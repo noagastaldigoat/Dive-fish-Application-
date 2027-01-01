@@ -39,8 +39,6 @@ const INK: Record<MapStyle, { swell: string; wind: string; halo: string | null; 
 };
 const TOP = 124;
 const REFRESH_MS = 10 * 60_000;
-/** Where the finer wind grid reaches, in map units. */
-const FINE_WIND: Box = [toX(-159.05), toY(21.85), toX(-155.7), toY(20.25)];
 
 const WORDS = ['North', 'Northeast', 'East', 'Southeast', 'South', 'Southwest', 'West', 'Northwest'];
 const dirWord = (deg: number | null | undefined) => (deg === null || deg === undefined ? '' : WORDS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]);
@@ -328,8 +326,7 @@ export default function MapPage() {
   const { conds, settled, offline } = useConditions(wanted);
   const { got, failed: noSwell } = useSwell(areas, time, layer === 'both' || layer === 'swell');
 
-  const fineWind = !!shownBox && view!.k > 1.6 && overlaps(FINE_WIND, shownBox);
-  const wind = useWind(windView, windTime, fineWind);
+  const wind = useWind(windView, windTime);
 
   const slots =
     Object.values(got).map((m) => m.slots).sort((a, b) => b[0].time.localeCompare(a[0].time))[0] ??
@@ -389,7 +386,7 @@ export default function MapPage() {
           {/* The chart stays underneath, and shows through if the photos don't load. */}
           <Coast view={view} size={size} />
           {mapStyle !== 'chart' && <Photos key={mapStyle} style={mapStyle} view={view} size={size} />}
-          {windView && <WindLayer view={view} size={size} coarse={wind.drawn.coarse} fine={wind.drawn.fine} active={wind.active} />}
+          {windView && <WindLayer view={view} size={size} field={wind.drawn} active={wind.active} />}
           {windView && <Shore view={view} size={size} />}
           {windView && windPoint && !windPoint.spot && <Target x={(toX(windPoint.lon) - view.x) * view.k + size.w / 2} y={(toY(windPoint.lat) - view.y) * view.k + size.h / 2} />}
           <Svg width={size.w} height={size.h} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} accessibilityLabel="Swell and wind arrows">
@@ -465,7 +462,7 @@ export default function MapPage() {
 
       <View style={s.bottom} onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}>
         {windView && (
-          <View style={s.legend}>
+          <View style={[s.legend, { pointerEvents: 'auto', alignItems: 'center' }]}>
             <WindKey />
             {mapStyle !== 'chart' && <Text style={[s.keyText, { color: color.muted }]}>Map: USGS</Text>}
           </View>
@@ -482,7 +479,7 @@ export default function MapPage() {
         <View style={s.panel}>
           <View style={s.inner}>
             {windView ? (
-              <WindPanel point={windPoint} onClose={() => setWindPoint(null)} coarse={wind.coarse} fine={wind.fine} state={wind.state} time={windTime} onTime={setWindTime} />
+              <WindPanel point={windPoint} onClose={() => setWindPoint(null)} field={wind.field} times={wind.times} state={wind.state} time={windTime} onTime={setWindTime} />
             ) : spot ? (
               <SpotCard spot={spot} c={conds[spot.id]} done={!!settled[spot.id]} saved={!!offline[spot.id]} mode={mode} time={time} when={when} onClose={() => setPicked(null)} />
             ) : (

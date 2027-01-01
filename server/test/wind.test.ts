@@ -1,67 +1,86 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { windHandler, windPointHandler } from '../lib/handlers.js';
+import { nextWindSlot, windHandler } from '../lib/handlers.js';
 import { clearCache } from '../lib/cache.js';
-import { fetchWindGrid, parseWindGrid, windGridUrl } from '../lib/feeds/windGrid.js';
+import { readGrib } from '../lib/grib2.js';
+import { blendWind, parseWindFiles, windCell, type WindGrid } from '../lib/feeds/windGrid.js';
+import type { Store } from '../lib/store.js';
 
-const CSV = `time,latitude,longitude,Uwind,Vwind
-UTC,degrees_north,degrees_east,meters second-1,meters second-1
-2027-01-01T22:00:00Z,20,-157,-8,-2
-2027-01-01T22:00:00Z,20,-156.9,NaN,NaN
-2027-01-01T22:00:00Z,20.1,-157,-4,0
-2027-01-01T22:00:00Z,20.1,-156.9,0,3
-`;
-const NOW = new Date('2027-01-01T22:40:00Z');
-const base = { source: { name: 's', url: '' }, fetchedAt: NOW.toISOString() };
-const grid = (q: string, load = vi.fn(async (_g: string, t: string) => ({ status: 'ok', data: { time: t }, ...base }))) => windHandler(new Request(`http://x/api/wind?${q}`), load as never, NOW);
+// The first hour of the real files from Jan 1 2027, 1 PM Hawaii.
+const file = (n: string) => new Uint8Array(readFileSync(new URL(`./fixtures/ndfd/${n}.bin`, import.meta.url)));
+const FILES = { speed: file('wspd'), from: file('wdir'), gust: file('wgust') };
+const FIRST = '2027-01-02T00:00:00.000Z';
+const NOW = new Date('2027-01-01T23:00:00Z');
 
 beforeEach(clearCache);
 
-describe('wind grid', () => {
-  it('reads tenths of a mph, south to north, with gaps kept', () => {
-    const g = parseWindGrid(CSV)!;
-    expect(g).toMatchObject({ time: '2027-01-01T22:00:00.000Z', lat0: 20, lon0: -157, rows: 2, cols: 2, u: [-179, null, -89, 0], v: [-45, null, 0, 67] });
-    expect(g.dLat).toBeCloseTo(0.1);
-    expect(g.dLon).toBeCloseTo(0.1);
+describe('NWS gridded wind', () => {
+  it('reads packed values the way ecCodes does', () => {
+    const [f] = readGrib(FILES.speed);
+    expect(f).toMatchObject({ category: 2, parameter: 1, time: FIRST, cols: 321, rows: 225, south: 18.072654, north: 23.087799 });
+    expect(f.west).toBeCloseTo(-161.525, 3);
+    expect(f.east).toBeCloseTo(-153.869, 3);
+    const v = f.values();
+    expect(v).toHaveLength(72225);
+    // Rows alternate direction in the file; these were read with ecCodes by position.
+    expect([v[0], v[224 * 321 + 320]].map((x) => x!.toFixed(1))).toEqual(['10.3', '7.1']);
   });
-  it('is null when the model has nothing', () => expect(parseWindGrid(CSV.replace(/,-?\d+,-?\d+$/gm, ',NaN,NaN'))).toBeNull());
-  it('asks for one hour over the islands', () => {
-    expect(decodeURI(windGridUrl('mo', '2027-01-01T22:00:00.000Z'))).toContain('wrf_mo.csv?Uwind[(2027-01-01T22:00:00Z)][(20.25):1:(21.85)][(-159.05):1:(-155.7)],Vwind[');
+  it('gives the official speed, gust and direction at known points', () => {
+    const g = parseWindFiles(FILES).at(FIRST);
+    expect(windCell(g, 22.5, -158.222)).toEqual([21, 29, 90]); // 18 knots from the east
+    expect(windCell(g, 20.4, -156.1)).toEqual([29, 37, 70]); // ʻAlenuihāhā Channel
+    expect(windCell(g, 20.79, -156.514)).toEqual([5, 5, 50]); // Māʻalaea, sheltered
+    expect(windCell(g, 30, -150)).toBeNull();
   });
-  it('refuses an hour the model does not have', async () => {
-    vi.stubGlobal('fetch', async () => new Response(CSV));
-    expect((await fetchWindGrid('hi', '2027-01-01T22:00:00.000Z', NOW)).status).toBe('ok');
-    expect((await fetchWindGrid('hi', '2027-01-02T02:00:00.000Z', NOW)).status).toBe('unavailable');
-    vi.unstubAllGlobals();
+  it('refuses a cut or swapped file', () => {
+    expect(() => readGrib(FILES.speed.subarray(0, 9000))).toThrow('cut short');
+    expect(() => parseWindFiles({ ...FILES, speed: FILES.gust })).toThrow('something else');
+  });
+});
+
+/** One row of two cells. */
+const grid = (time: string, kt: number, gust: number, from: number): WindGrid => ({ time, cols: 2, rows: 1, south: 18, north: 23, west: -161, east: -154, data: Buffer.from([kt, 255, gust, 255, from / 2, 255]).toString('base64') });
+const bytes = (g: WindGrid) => [...Buffer.from(g.data, 'base64')];
+
+describe('wind between forecast hours', () => {
+  it('moves in step with the clock and turns the short way', () => {
+    const b = blendWind(grid('2027-01-01T21:00:00.000Z', 10, 20, 350), grid(FIRST, 16, 23, 20), Date.parse('2027-01-01T22:00:00Z'));
+    expect(bytes(b)).toEqual([12, 255, 21, 255, 0, 255]);
+    expect(b.time).toBe('2027-01-01T22:00:00.000Z');
   });
 });
 
 describe('/api/wind', () => {
-  it('answers for this hour, or one within three days', async () => {
-    expect((await (await grid('grid=hi')).json()).grid.time).toBe('2027-01-01T22:00:00.000Z');
-    expect((await grid('grid=mo&t=2027-01-04T20:00:00.000Z')).status).toBe(200);
+  const slots: Record<string, WindGrid> = { [FIRST]: grid(FIRST, 16, 23, 20), '2027-01-02T03:00:00.000Z': grid('2027-01-02T03:00:00.000Z', 8, 9, 90) };
+  const load = vi.fn(async () => ({ status: 'ok' as const, data: { times: Object.keys(slots), at: (t: string) => slots[t] }, source: { name: 's', url: '' }, fetchedAt: '' }));
+  const down = async () => ({ status: 'unavailable' as const, data: null, source: { name: 's', url: '' }, fetchedAt: '' });
+  const kept = (g: WindGrid) => ({ getFeed: vi.fn(async () => ({ last_good: { data: g } })) }) as unknown as Store;
+  const get = (q = '', store: Store | null = null, l: unknown = load) => windHandler(new Request(`http://x/api/wind${q}`), l as never, store, NOW);
+
+  it('for now, blends the hour the ingest job kept with the coming one', async () => {
+    const store = kept(grid('2027-01-01T21:00:00.000Z', 10, 20, 20));
+    const b = await (await get('', store)).json();
+    expect(store.getFeed).toHaveBeenCalledWith('windmap:21z');
+    expect(b.grid.time).toBe('2027-01-01T23:00:00.000Z');
+    expect(bytes(b.grid)[0]).toBe(14);
+    expect(b.times).toEqual(Object.keys(slots));
   });
-  it('rejects other grids and hours', async () => {
-    for (const q of ['grid=oa', 'grid=toString', '', 'grid=hi&t=soon', 'grid=hi&t=2027-01-02T02:10:00Z', 'grid=hi&t=2027-01-09T02:00:00Z', 'grid=hi&t=2026-12-01T02:00:00Z']) expect((await grid(q)).status).toBe(400);
+  it('without it, or with yesterday’s, uses the coming hour and says which', async () => {
+    expect((await (await get()).json()).grid.time).toBe(FIRST);
+    expect((await (await get('', kept(grid('2026-12-31T21:00:00.000Z', 40, 50, 20)))).json()).grid.time).toBe(FIRST);
   });
-  it('is not cached for long when the model is down', async () => {
-    const r = await grid('grid=hi', vi.fn(async () => ({ status: 'unavailable', data: null, ...base })) as never);
-    expect((await r.json()).grid).toBeNull();
+  it('answers for a forecast hour, and nothing else', async () => {
+    expect((await (await get('?t=2027-01-02T03:00:00.000Z')).json()).grid.time).toBe('2027-01-02T03:00:00.000Z');
+    for (const t of ['soon', '2027-01-02T01:00:00Z', '2027-01-02T03:10:00Z', '2027-02-01T00:00:00Z', '2026-12-01T00:00:00Z']) expect((await get(`?t=${t}`)).status).toBe(400);
+  });
+  it('is not cached for long when NWS is down', async () => {
+    const r = await get('', null, down);
+    expect(await r.json()).toMatchObject({ status: 'unavailable', times: [], grid: null });
     expect(r.headers.get('cache-control')).toContain('s-maxage=30');
   });
-});
-
-describe('/api/wind-point', () => {
-  const hour = (time: string) => ({ time, speedMph: 12, gustMph: 20, directionDeg: 70 });
-  const load = vi.fn(async () => ({ status: 'ok', data: { updatedAt: '', hours: ['2027-01-01T20:00:00Z', '2027-01-01T22:00:00Z', '2027-01-07T00:00:00Z'].map(hour) }, ...base }));
-  const point = (q: string) => windPointHandler(new Request(`http://x/api/wind-point?${q}`), load as never, NOW);
-  it('shares one request between nearby taps and keeps the hours on show', async () => {
-    const b = await (await point('lat=20.91&lon=-156.69')).json();
-    await point('lat=20.89&lon=-156.71');
-    expect(load).toHaveBeenCalledTimes(1);
-    expect(load.mock.calls[0].slice(0, 2)).toEqual([20.9, -156.7]);
-    expect(b.hours).toEqual([hour('2027-01-01T22:00:00Z')]);
-  });
-  it('only answers around Hawaiʻi', async () => {
-    for (const q of ['lat=40&lon=-120', 'lat=20.9', 'lat=x&lon=y', '']) expect((await point(q)).status).toBe(400);
+  it('the ingest job keeps the coming hour', async () => {
+    expect((await nextWindSlot(load as never, NOW)).data?.time).toBe(FIRST);
+    clearCache();
+    expect((await nextWindSlot(down as never, NOW)).status).toBe('unavailable');
   });
 });

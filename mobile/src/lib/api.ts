@@ -69,34 +69,23 @@ export async function getSwellMap(area: SwellArea, slot: string): Promise<SwellM
   return (await res.json()) as SwellMap;
 }
 
-/** One hour of wind (same shape as server/lib/feeds/windGrid.ts). u and v are tenths of a mph toward east and north. */
+/** One hour of wind from the NWS grid (same shape as server/lib/feeds/windGrid.ts; read it with lib/wind.ts). */
 export interface WindGrid {
   time: string;
-  lat0: number;
-  lon0: number;
-  dLat: number;
-  dLon: number;
-  rows: number;
   cols: number;
-  u: (number | null)[];
-  v: (number | null)[];
+  rows: number;
+  south: number;
+  north: number;
+  west: number;
+  east: number;
+  data: string;
 }
-async function getLive<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`);
+/** Like the swell map, not kept for offline use. `times` are the forecast hours that can be asked for. */
+export async function getWind(time: string): Promise<{ status: string; times: string[]; grid: WindGrid | null }> {
+  const res = await fetch(`${API_URL}/api/wind${time === 'now' ? '' : `?t=${encodeURIComponent(time)}`}`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()) as T;
+  return res.json();
 }
-/** Like the swell map, not kept for offline use. */
-export const getWindGrid = (grid: 'hi' | 'mo', time: string) =>
-  getLive<{ status: string; grid: WindGrid | null }>(`/api/wind?grid=${grid}${time === 'now' ? '' : `&t=${encodeURIComponent(time)}`}`);
-export interface WindPointHour {
-  time: string;
-  speedMph: number | null;
-  gustMph: number | null;
-  directionDeg: number | null;
-}
-export const getWindPoint = (lat: number, lon: number) =>
-  getLive<{ status: string; hours: WindPointHour[] }>(`/api/wind-point?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`);
 
 /** One Hawaii day of the 7-day history (same shape as server/lib/history.ts). */
 export interface HistoryDay {

@@ -1,13 +1,11 @@
 import { createElement, useEffect, useLayoutEffect, useRef } from 'react';
-import type { WindGrid } from '../lib/api';
-import { toLat, toLon, type Size, type View } from '../lib/mapView';
-import { edgeFade, windAt, windColor } from '../lib/wind';
+import type { Size, View } from '../lib/mapView';
+import { edgeFade, windAt, windColor, type WindField } from '../lib/wind';
 
 export interface WindLayerProps {
   view: View;
   size: Size;
-  coarse: WindGrid | null;
-  fine: WindGrid | null;
+  field: WindField | null;
   /** False while another tab or page is on top. */
   active: boolean;
 }
@@ -24,7 +22,7 @@ interface Streak {
   y: number;
   e: number;
   n: number;
-  mph: number;
+  kt: number;
   born: number;
 }
 
@@ -32,11 +30,11 @@ interface Streak {
  * Colors by wind speed with white streaks. Each streak is a straight line that
  * keeps the direction it started with: longer and quicker means stronger wind.
  */
-export function WindLayer({ view, size, coarse, fine, active }: WindLayerProps) {
+export function WindLayer({ view, size, field, active }: WindLayerProps) {
   const colors = useRef<HTMLCanvasElement | null>(null);
   const lines = useRef<HTMLCanvasElement | null>(null);
-  const live = useRef({ view, size, coarse, fine });
-  live.current = { view, size, coarse, fine };
+  const live = useRef({ view, size, field });
+  live.current = { view, size, field };
 
   useLayoutEffect(() => {
     const c = colors.current;
@@ -44,24 +42,25 @@ export function WindLayer({ view, size, coarse, fine, active }: WindLayerProps) 
     if (!c || !ctx) return;
     const [w, h] = [Math.ceil(size.w / CELL), Math.ceil(size.h / CELL)];
     if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
+    if (!field) return ctx.clearRect(0, 0, w, h);
     const img = ctx.createImageData(w, h);
     for (let r = 0; r < h; r++) {
-      const lat = toLat(view.y + ((r + 0.5) * CELL - size.h / 2) / view.k);
+      const y = view.y + ((r + 0.5) * CELL - size.h / 2) / view.k;
       for (let q = 0; q < w; q++) {
-        const lon = toLon(view.x + ((q + 0.5) * CELL - size.w / 2) / view.k);
-        const wind = windAt(coarse, fine, lat, lon);
+        const x = view.x + ((q + 0.5) * CELL - size.w / 2) / view.k;
+        const wind = windAt(field, x, y);
         if (!wind) continue;
-        const [R, G, B] = windColor(wind.mph);
-        img.data.set([R, G, B, coarse ? Math.round(255 * edgeFade(coarse, lat, lon)) : 255], (r * w + q) * 4);
+        const [R, G, B] = windColor(wind.kt);
+        img.data.set([R, G, B, Math.round(255 * edgeFade(field, x, y))], (r * w + q) * 4);
       }
     }
     ctx.putImageData(img, 0, 0);
-  }, [view, size, coarse, fine]);
+  }, [view, size, field]);
 
-  const ready = !!(coarse || fine);
+  const ready = !!field;
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // With reduced motion the streaks don't run, so they are redrawn when the map or the hour changes.
-  const redraw = still ? `${view.x},${view.y},${view.k},${coarse?.time}` : '';
+  const redraw = still ? `${view.x},${view.y},${view.k},${field?.time}` : '';
   useEffect(() => {
     const c = lines.current;
     const ctx = c?.getContext('2d');
@@ -71,11 +70,11 @@ export function WindLayer({ view, size, coarse, fine, active }: WindLayerProps) 
     let frame = 0;
     let last = performance.now();
     const spawn = (now: number, age: number): Streak | null => {
-      const { view: v, size: z, coarse: a, fine: b } = live.current;
+      const { view: v, size: z, field: f } = live.current;
       const x = v.x + (Math.random() - 0.5) * (z.w + 60) / v.k;
       const y = v.y + (Math.random() - 0.5) * (z.h + 60) / v.k;
-      const wind = windAt(a, b, toLat(y), toLon(x));
-      return wind && { x, y, e: wind.e, n: wind.n, mph: wind.mph, born: now - age };
+      const wind = f && windAt(f, x, y);
+      return wind && { x, y, e: wind.e, n: wind.n, kt: wind.kt, born: now - age };
     };
     const draw = (now: number) => {
       const { view: v, size: z } = live.current;
@@ -103,11 +102,11 @@ export function WindLayer({ view, size, coarse, fine, active }: WindLayerProps) 
         const age = (now - s.born) / LIFE_MS;
         ctx.globalAlpha = still ? 0.85 : Math.min(1, age * 5, (1 - age) * 4) * 0.9;
         if (!still) {
-          const go = ((6 + s.mph * 1.9) * dt) / v.k;
+          const go = ((6 + s.kt * 2.2) * dt) / v.k;
           s.x += s.e * go;
           s.y -= s.n * go;
         }
-        const len = 3 + Math.min(34, s.mph * 1.15);
+        const len = 3 + Math.min(34, s.kt * 1.35);
         const [px, py] = [(s.x - v.x) * v.k + z.w / 2, (s.y - v.y) * v.k + z.h / 2];
         ctx.beginPath();
         ctx.moveTo(px - s.e * len, py + s.n * len);
@@ -118,7 +117,7 @@ export function WindLayer({ view, size, coarse, fine, active }: WindLayerProps) 
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [ready, active, still, redraw, coarse, fine]);
+  }, [ready, active, still, redraw, field]);
 
   const fill = { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none' } as const;
   return (

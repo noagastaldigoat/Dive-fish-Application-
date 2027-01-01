@@ -50,5 +50,9 @@ const mapStyle = stored<MapStyle>('mapStyle', 'satellite', (v): v is MapStyle =>
 export const useMapStyle = mapStyle.use;
 export const setMapStyle = mapStyle.set;
 
+const windUnit = stored<'kt' | 'mph'>('windUnit', 'kt', (v): v is 'kt' | 'mph' => v === 'kt' || v === 'mph');
+export const useWindUnit = windUnit.use;
+export const setWindUnit = windUnit.set;
+
 export const useMode = mode.use;
 export const setMode = mode.set;

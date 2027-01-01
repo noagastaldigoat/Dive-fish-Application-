@@ -197,7 +197,7 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
       ageHours: null,
       note: 'Rule-of-thumb estimate, not a measurement.',
     };
-  } else if (obs && !spot.buoyId) {
+  } else if (obs && (!spot.buoyId || (picked.usedBackup && !hasSurfTable(spot)))) {
     // A far buoy is reference only here: calling the water clear from another
     // island's swell would be a guess, so give no estimate until the model is back.
     clarity = {
@@ -209,7 +209,7 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
       observedAt: null,
       stale: true,
       ageHours: null,
-      note: 'No estimate: the wave model is unavailable and no buoy covers this spot.',
+      note: 'No estimate: the wave model is unavailable and no buoy near this spot is reporting.',
     };
   } else if (obs && (buoyAge ?? Infinity) > CLARITY_MAX_INPUT_AGE_HOURS) {
     clarity = {
@@ -296,6 +296,8 @@ function windForClarity(w: SpotConditions['wind']) {
 
 const DEFAULT_TABLE: Partial<Record<Spot['island'], SurfTable>> = { kauai: 'Kauai', oahu: 'Oahu', maui: 'Maui' };
 
+const hasSurfTable = (spot: Spot) => !!(spot.surfTable ?? DEFAULT_TABLE[spot.island]);
+
 /** The NWS table that covers a spot. Null for Molokaʻi and Lānaʻi, which NWS gives none. */
 function surfTableFor(spot: Spot, all: SurfBulletin | null): SurfForecast | null {
   const t = spot.surfTable ?? DEFAULT_TABLE[spot.island];
@@ -304,7 +306,7 @@ function surfTableFor(spot: Spot, all: SurfBulletin | null): SurfForecast | null
 
 /** NWS surf forecast for the spot's shore, current period first. */
 export function buildSurf(spot: Spot, feed: FeedResult<SurfBulletin>, now: Date): SurfSection {
-  if (!spot.surfTable && !DEFAULT_TABLE[spot.island]) {
+  if (!hasSurfTable(spot)) {
     return { now: null, periods: [], note: `NWS does not issue a surf height forecast for ${island(spot.island).name}. Use the wave model and check NWS alerts.` };
   }
   const fc = surfTableFor(spot, feed.data);

@@ -1,10 +1,10 @@
 /**
- * PacIOOS SWAN Maui wave model: hourly, ~5-day forecast on a 500 m grid that
- * covers all of Maui County. Unlike a buoy it gives a value AT the spot,
+ * PacIOOS SWAN wave models: hourly, ~6-day forecasts on 500 m grids. One each
+ * for Kauaʻi, Oʻahu, Maui County (with Molokaʻi and Lānaʻi) and Hawaiʻi Island. Unlike a buoy it gives a value AT the spot,
  * including the sheltering of each bay, and it keeps working when the Maui
  * buoys are down (both were offline in Nov 2026).
  *
- * ERDDAP dataset swan_maui, grids shaped [time][depth][latitude][longitude]:
+ * ERDDAP datasets swan_kauai, swan_oahu, swan_maui, swan_bigi, grids shaped [time][depth][latitude][longitude]:
  *   shgt  significant wave height (m)     mper  mean period (s)
  *   pper  peak period (s)                 mdir/pdir  mean/peak direction (deg, from)
  * Longitude is 0-360 (-156.63 → 203.37). Land cells are NaN.
@@ -13,9 +13,10 @@
  * total height with the PEAK period and direction (the dominant swell train).
  */
 import type { FeedResult, Source } from '../types.js';
+import { island, type IslandId } from '../islands.js';
 import { distanceKm, fetchText } from '../util.js';
 
-const ERDDAP = 'https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui';
+const ERDDAP = 'https://pae-paha.pacioos.hawaii.edu/erddap/griddap';
 /** Half-width of the box we pull around a spot to find the nearest water cell (deg ≈ 1.1 km). */
 const BOX = 0.01;
 /** The model is re-run daily; if its first hour ahead of now is this far off, the run is missing. */
@@ -23,11 +24,9 @@ export const SWAN_MAX_GAP_HOURS = 6;
 /** Cells whose waves never reach this height are enclosed basins (harbors). */
 const MIN_WAVE_M = 0.05;
 
-export function swanSource(): Source {
-  return {
-    name: 'PacIOOS SWAN Maui wave model',
-    url: 'https://www.pacioos.hawaii.edu/waves/model-maui/',
-  };
+export function swanSource(on: IslandId = 'maui'): Source {
+  const { name, url } = island(on).swan;
+  return { name, url };
 }
 
 export interface SwanHour {
@@ -56,7 +55,7 @@ function num(v: string | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function swanUrl(lat: number, lon: number, now: Date): string {
+export function swanUrl(lat: number, lon: number, now: Date, on: IslandId = 'maui'): string {
   // Start one hour back so "now" is always covered; end at the last model hour.
   const start = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000 - 3_600_000).toISOString().replace('.000', '');
   const la = `[(${(lat - BOX).toFixed(3)}):1:(${(lat + BOX).toFixed(3)})]`;
@@ -64,7 +63,7 @@ export function swanUrl(lat: number, lon: number, now: Date): string {
   const lo = `[(${(x - BOX).toFixed(3)}):1:(${(x + BOX).toFixed(3)})]`;
   const t = `[(${start}):1:(last)]`;
   const q = ['shgt', 'mper', 'pper', 'pdir', 'mdir'].map((v) => `${v}${t}[0]${la}${lo}`).join(',');
-  return `${ERDDAP}.csv?${encodeURI(q)}`;
+  return `${ERDDAP}/${island(on).swan.dataset}.csv?${encodeURI(q)}`;
 }
 
 /**
@@ -129,11 +128,11 @@ export function swanNow(fc: SwanForecast, now: Date): SwanHour | null {
   return t - Date.parse(pick.time) <= SWAN_MAX_GAP_HOURS * 3_600_000 ? pick : null;
 }
 
-export async function fetchSwan(lat: number, lon: number, now = new Date()): Promise<FeedResult<SwanForecast>> {
-  const source = swanSource();
+export async function fetchSwan(lat: number, lon: number, now = new Date(), on: IslandId = 'maui'): Promise<FeedResult<SwanForecast>> {
+  const source = swanSource(on);
   const fetchedAt = now.toISOString();
   try {
-    const fc = parseSwanCsv(await fetchText(swanUrl(lat, lon, now), 12_000), lat, lon);
+    const fc = parseSwanCsv(await fetchText(swanUrl(lat, lon, now, on), 12_000), lat, lon);
     if (!fc) return { status: 'unavailable', data: null, source, fetchedAt, error: 'No model water cell near this spot' };
     // If the newest model run doesn't reach now, it hasn't been updated.
     return { status: swanNow(fc, now) ? 'ok' : 'stale', data: fc, source, fetchedAt };

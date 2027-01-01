@@ -46,6 +46,8 @@ Clearside shows divers and shore fishermen the conditions at a spot in one place
 4. If the live fetch fails: the **last good value** from memory, then from `feed_cache`, marked `status: "cached"` with its original time. The app shows it as old data, never as current.
 5. Nothing anywhere: the reading is missing and the spot page says which source is down.
 
+**Islands.** `server/lib/islands.ts` holds what differs per island (wave model dataset, county alert zone, surf table); every wind station, level gauge and spot names its island, so one island's readings never show on another. Spots no buoy represents leave out `buoyId` and lead with the wave model. The ingest job refreshes buoys, tides, water levels, surf and alerts statewide, but wind and streams only for Maui; the other islands' are fetched when a spot is opened. To add a spot, add a row in `spots.ts` (Maui) or `spotsOtherIslands.ts`; `test/spots.test.ts` checks it.
+
 On top of that, buoy fallback (`pickBuoy`) switches to an Oahu buoy when a Maui buoy is offline and says so on screen.
 
 **Supabase is never on the critical path.** Every database call has a 2.5 s timeout and its errors are logged and skipped. If Supabase is down, the API behaves exactly as it did before this change (live data plus in-memory cache). Only `/api/history` returns a 503, which is not cached by the CDN.

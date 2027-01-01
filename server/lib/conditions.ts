@@ -1,12 +1,13 @@
 import type { AlertsSection, FeedResult, Reading, Spot, SpotConditions, SurfSection, TideEvent } from './types.js';
 import { BUOY_STALE_HOURS, fetchBuoy, type BuoyObservation } from './feeds/ndbc.js';
-import { KAHULUI, TIDE_STALE_HOURS, fetchTidePredictions, fetchWaterLevel, tideSource, type WaterLevel } from './feeds/tides.js';
-import { SURF_STALE_HOURS, fetchSurf, surfForShores, type SurfForecast } from './feeds/surf.js';
+import { KAHULUI, LEVEL_STATIONS, TIDE_STALE_HOURS, fetchTidePredictions, fetchWaterLevel, levelStationFor, tideSource, type WaterLevel } from './feeds/tides.js';
+import { SURF_STALE_HOURS, fetchSurf, surfForShores, type SurfBulletin, type SurfForecast } from './feeds/surf.js';
+import { island, type SurfTable } from './islands.js';
 import { estimateClarity } from './clarity.js';
 import { sunMoon } from './astro.js';
 import { cachedFeed } from './cache.js';
 import { fetchSwan, swanNow, type SwanForecast } from './feeds/swan.js';
-import { fetchStationWind, fetchWindForecast, type WindForecast, type WindObservation } from './feeds/nws.js';
+import { WIND_STATIONS, fetchStationWind, fetchWindForecast, type WindForecast, type WindObservation } from './feeds/nws.js';
 import { fetchStreamFlow, runoffLevel, type StreamFlow } from './feeds/usgs.js';
 import { alertsForSpot, fetchAlerts, type ParsedAlert } from './feeds/alerts.js';
 import { buildRunoff, buildSwellForecast, buildWind, swanAsObservation, windStationsByDistance } from './sections.js';
@@ -26,9 +27,10 @@ export interface Feeds {
   buoy: (id: string, now: Date) => Promise<FeedResult<BuoyObservation>>;
   /** High/low predictions at a NOAA tide station (TIDE_STATIONS). */
   tides: (stationId: string, now: Date) => Promise<FeedResult<TideEvent[]>>;
-  /** NWS Honolulu surf forecast (SRF), Maui table. */
-  surf: (now: Date) => Promise<FeedResult<SurfForecast>>;
-  waterLevel: (now: Date) => Promise<FeedResult<WaterLevel>>;
+  /** NWS Honolulu surf forecast (SRF), every island's table. */
+  surf: (now: Date) => Promise<FeedResult<SurfBulletin>>;
+  /** Measured level at a NOAA gauge (LEVEL_STATIONS). */
+  waterLevel: (stationId: string, now: Date) => Promise<FeedResult<WaterLevel>>;
   /** PacIOOS SWAN model time series at the spot. */
   swan: (spot: Spot, now: Date) => Promise<FeedResult<SwanForecast>>;
   /** Latest measured wind at an NWS station. */
@@ -48,8 +50,8 @@ export const feedKey = {
   buoy: (id: string) => `buoy:${id}`,
   /** Kahului keeps its old key so its history and cache rows carry on. */
   tides: (stationId: string) => (stationId === KAHULUI ? 'tides:kahului' : `tides:${stationId}`),
-  surf: 'surf:maui',
-  level: 'level:kahului',
+  surf: 'surf:hawaii',
+  level: (stationId: string) => (stationId === KAHULUI ? 'level:kahului' : `level:${stationId}`),
   swan: (spotId: string) => `swan:${spotId}`,
   wind: (stationId: string) => `wind:${stationId}`,
   windForecast: (spotId: string) => `windfc:${spotId}`,
@@ -61,11 +63,11 @@ export const liveFeeds: Feeds = {
   buoy: (id, now) => cachedFeed(feedKey.buoy(id), 10 * MIN, () => fetchBuoy(id, now), now.getTime(), { observedAt: observed }),
   tides: (id, now) => cachedFeed(feedKey.tides(id), 60 * MIN, () => fetchTidePredictions(now, id), now.getTime()),
   surf: (now) => cachedFeed(feedKey.surf, 30 * MIN, () => fetchSurf(now), now.getTime()),
-  waterLevel: (now) =>
-    cachedFeed(feedKey.level, 5 * MIN, () => fetchWaterLevel(now), now.getTime(), { observedAt: observed }),
-  swan: (spot, now) => cachedFeed(feedKey.swan(spot.id), 60 * MIN, () => fetchSwan(spot.lat, spot.lon, now), now.getTime()),
+  waterLevel: (id, now) =>
+    cachedFeed(feedKey.level(id), 5 * MIN, () => fetchWaterLevel(now, id), now.getTime(), { observedAt: observed }),
+  swan: (spot, now) => cachedFeed(feedKey.swan(spot.id), 60 * MIN, () => fetchSwan(spot.lat, spot.lon, now, spot.island), now.getTime()),
   stationWind: (id, now) =>
-    cachedFeed(feedKey.wind(id), 10 * MIN, () => fetchStationWind(id, now), now.getTime(), { observedAt: observed }),
+    cachedFeed(feedKey.wind(id), 10 * MIN, () => fetchStationWind(id, now), now.getTime(), WIND_STATIONS[id]?.island === 'maui' ? { observedAt: observed } : {}),
   windForecast: (spot, now) =>
     cachedFeed(feedKey.windForecast(spot.id), 60 * MIN, () => fetchWindForecast(spot.lat, spot.lon, now), now.getTime()),
   streamFlow: (id, now) =>
@@ -105,10 +107,11 @@ function waveReading(
 
 export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds = liveFeeds): Promise<SpotConditions> {
   const tideStation = spot.tideStationId ?? KAHULUI;
+  const levelStation = levelStationFor(spot);
   const [picked, tides, level, swan, station, windFc, stream, alertFeed, surfFeed] = await Promise.all([
     pickBuoy(spot, now, feeds),
     feeds.tides(tideStation, now),
-    feeds.waterLevel(now),
+    levelStation ? feeds.waterLevel(levelStation, now) : Promise.resolve(null),
     feeds.swan(spot, now),
     pickWindStation(spot, now, feeds),
     feeds.windForecast(spot, now),
@@ -123,14 +126,16 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
   const obs = buoy.data;
   const buoyAge = obs ? ageHours(obs.observedAt, now) : null;
   const buoyStale = buoy.status !== 'ok' || (buoyAge ?? Infinity) > BUOY_STALE_HOURS;
-  if (!obs) warnings.push(`${buoy.source.name} is not reporting right now.`);
-  else if (buoyStale) warnings.push(`${buoy.source.name} last reported ${formatAge(buoyAge)} ago.`);
+  if (!obs) {
+    // No buoy assigned is a fact about the spot (the wave model leads), not an outage.
+    if (spot.buoyId) warnings.push(`${buoy.source.name} is not reporting right now.`);
+  } else if (buoyStale) warnings.push(`${buoy.source.name} last reported ${formatAge(buoyAge)} ago.`);
 
   // The spot's own buoy is down and a buoy on another island stands in: when
   // the wave model at the spot is up, the app leads with that instead, so say
   // the far buoy is only for reference.
   if (picked.usedBackup && swan.data && swanNow(swan.data, now)) {
-    warnings[0] = `${picked.mainName} ${picked.why}. Swell here comes from the PacIOOS wave model at this spot; ${buoy.source.name} is shown for reference only.`;
+    warnings[0] = `${picked.why}. Swell here comes from the PacIOOS wave model at this spot; ${buoy.source.name} is shown for reference only.`;
   }
 
   const swell = {
@@ -166,7 +171,8 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
   // another island does not); else whatever buoy data we have.
   const swanHour = swan.data && swan.status !== 'unavailable' ? swanNow(swan.data, now) : null;
   const surf = buildSurf(spot, surfFeed, now);
-  const surfNow = surfFeed.data && !surf.now?.stale ? surfForShores(surfFeed.data, spot.surfShores) : null;
+  const surfTable = surfTableFor(spot, surfFeed.data);
+  const surfNow = surfTable && !surf.now?.stale ? surfForShores(surfTable, spot.surfShores) : null;
   const extras = {
     runoff: spot.streamGaugeId ? runoffLvl : null,
     surf: surfNow ? { ...surfNow.range, shore: surfNow.shore } : null,
@@ -178,7 +184,7 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
   if (!ownBuoyFresh && swanHour) {
     const est = estimateClarity(spot, swanAsObservation(swanHour), false, {
       ...extras,
-      swellNote: 'Swell taken from the PacIOOS wave model for this spot because the local buoy is unavailable',
+      swellNote: 'Swell taken from the PacIOOS wave model for this spot because ' + (spot.buoyId ? 'the local buoy is unavailable' : 'no wave buoy covers it'),
     });
     clarity = {
       label: 'Water clarity',
@@ -219,11 +225,11 @@ export async function buildConditions(spot: Spot, now = new Date(), feeds: Feeds
   }
 
   // ---- Tide --------------------------------------------------------------
-  const lvl = level.data;
+  const lvl = level?.data;
   const levelAge = lvl ? ageHours(lvl.observedAt, now) : null;
-  const tideNow: Reading | null = lvl
+  const tideNow: Reading | null = level && lvl && levelStation
     ? {
-        label: 'Water level now (Kahului)',
+        label: `Water level now (${LEVEL_STATIONS[levelStation].name})`,
         value: lvl.heightFt,
         unit: 'ft',
         display: `${lvl.heightFt.toFixed(1)} ft`,
@@ -274,9 +280,20 @@ function windForClarity(w: SpotConditions['wind']) {
   return null;
 }
 
+const DEFAULT_TABLE: Partial<Record<Spot['island'], SurfTable>> = { kauai: 'Kauai', oahu: 'Oahu', maui: 'Maui' };
+
+/** The NWS table that covers a spot. Null for Molokaʻi and Lānaʻi, which NWS gives none. */
+function surfTableFor(spot: Spot, all: SurfBulletin | null): SurfForecast | null {
+  const t = spot.surfTable ?? DEFAULT_TABLE[spot.island];
+  return (t && all?.tables[t]) || null;
+}
+
 /** NWS surf forecast for the spot's shore, current period first. */
-export function buildSurf(spot: Spot, feed: FeedResult<SurfForecast>, now: Date): SurfSection {
-  const fc = feed.data;
+export function buildSurf(spot: Spot, feed: FeedResult<SurfBulletin>, now: Date): SurfSection {
+  if (!spot.surfTable && !DEFAULT_TABLE[spot.island]) {
+    return { now: null, periods: [], note: `NWS does not issue a surf height forecast for ${island(spot.island).name}. Use the wave model and check NWS alerts.` };
+  }
+  const fc = surfTableFor(spot, feed.data);
   if (!fc) return { now: null, periods: [], note: 'The NWS surf forecast is unavailable right now.' };
   const shores = spot.surfShores;
   const periods = fc.periods.map((label, i) => {
@@ -300,7 +317,7 @@ export function buildSurf(spot: Spot, feed: FeedResult<SurfForecast>, now: Date)
       ageHours: age,
       note:
         (feed.status === 'cached' ? 'NWS feed is down; showing the last forecast we received. ' : '') +
-        `Official NWS forecast for ${cur.shore.toLowerCase()}-facing shores of Maui: wave face height where waves break on exposed reefs and beaches. Sheltered water at this spot can be smaller.`,
+        `Official NWS forecast for ${cur.shore.toLowerCase()}-facing shores of ${island(spot.island).name}: wave face height where waves break on exposed reefs and beaches. Sheltered water at this spot can be smaller.`,
     },
     periods,
   };
@@ -343,21 +360,26 @@ async function pickWindStation(spot: Spot, now: Date, feeds: Feeds) {
 async function pickBuoy(spot: Spot, now: Date, feeds: Feeds) {
   const isFresh = (f: FeedResult<BuoyObservation>) =>
     f.status === 'ok' && !!f.data && (ageHours(f.data.observedAt, now) ?? Infinity) <= BUOY_STALE_HOURS;
-  const main = await feeds.buoy(spot.buoyId, now);
-  const none = { mainName: main.source.name, why: '' };
+  const none = { why: '' };
+  const main: FeedResult<BuoyObservation> = spot.buoyId
+    ? await feeds.buoy(spot.buoyId, now)
+    : { status: 'unavailable', data: null, source: { name: 'No wave buoy near this spot', url: 'https://www.ndbc.noaa.gov/' }, fetchedAt: now.toISOString() };
   if (isFresh(main) || spot.backupBuoyIds.length === 0) return { feed: main, warnings: [] as string[], usedBackup: false, ...none };
 
   const backups = await Promise.all(spot.backupBuoyIds.map((id) => feeds.buoy(id, now)));
   const backup = backups.find(isFresh);
   if (!backup) return { feed: main, warnings: [] as string[], usedBackup: false, ...none };
-  const why = main.data ? `last reported ${formatAge(ageHours(main.data.observedAt, now))} ago` : 'is offline';
+  const why = !spot.buoyId
+    ? 'No wave buoy covers this spot'
+    : main.data
+      ? `${main.source.name} last reported ${formatAge(ageHours(main.data.observedAt, now))} ago`
+      : `${main.source.name} is offline`;
   return {
     feed: backup,
     usedBackup: true,
-    mainName: main.source.name,
     why,
     warnings: [
-      `${main.source.name} ${why}. Swell below is from ${backup.source.name} instead, which only roughly matches this spot.`,
+      `${why}. Swell below is from ${backup.source.name} instead, which only roughly matches this spot.`,
     ],
   };
 }

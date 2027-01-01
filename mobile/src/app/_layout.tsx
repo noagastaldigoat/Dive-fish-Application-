@@ -35,7 +35,7 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       {/* Screens draw their own top bars, as in the mockups. */}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page } }}>
-        <Stack.Screen name="index" options={{ title: 'Clearside · Maui' }} />
+        <Stack.Screen name="index" options={{ title: 'Clearside · Hawaiʻi' }} />
         <Stack.Screen name="spot/[id]" options={{ title: 'Spot' }} />
         <Stack.Screen name="clarity" options={{ title: 'How we estimate clarity' }} />
         <Stack.Screen name="about" options={{ title: 'Sources & safety' }} />

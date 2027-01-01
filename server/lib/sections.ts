@@ -88,14 +88,15 @@ export function buildSwellForecast(feed: FeedResult<SwanForecast>, now: Date): {
 
 // ---- Wind ----------------------------------------------------------------
 
-/** NWS wind stations ordered nearest first. */
+/** Wind stations on the spot's island, nearest first. Another island's wind says nothing here. */
 export function windStationsByDistance(spot: Spot): { id: string; km: number }[] {
   const all = Object.entries(WIND_STATIONS)
+    .filter(([, s]) => s.island === spot.island)
     .map(([id, s]) => ({ id, km: Math.round(distanceKm(spot.lat, spot.lon, s.lat, s.lon)) }))
     .sort((a, b) => a.km - b.km);
-  // Nearby stations first, then Kahului Airport as the last resort whatever its distance.
-  const near = all.filter((s) => s.km <= WIND_STATION_MAX_KM && s.id !== 'PHOG');
-  return [...near, all.find((s) => s.id === 'PHOG')!];
+  // Nearby stations first, then the island's nearest airport as the last resort whatever its distance.
+  const last = all.find((s) => WIND_STATIONS[s.id].airport)!;
+  return [...all.filter((s) => s.km <= WIND_STATION_MAX_KM && s.id !== last.id), last];
 }
 
 /** Nearest NWS wind station to a spot. */

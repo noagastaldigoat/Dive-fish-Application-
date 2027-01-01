@@ -23,6 +23,7 @@
  *   West Facing          5-7    5-7                 5-7    4-6
  */
 import type { FeedResult, Source } from '../types.js';
+import { SURF_TABLES, type SurfTable } from '../islands.js';
 import { fetchText } from '../util.js';
 
 const API = 'https://api.weather.gov';
@@ -44,6 +45,12 @@ export interface SurfForecast {
   shores: Partial<Record<Shore, (SurfRange | null)[]>>;
 }
 
+/** One issue of the statewide forecast: a table per island (two for Hawaiʻi Island). */
+export interface SurfBulletin {
+  issuedAt: string;
+  tables: Partial<Record<SurfTable, SurfForecast>>;
+}
+
 export function surfSource(): Source {
   return { name: 'NWS Honolulu surf forecast', url: 'https://www.weather.gov/hfo/SRF' };
 }
@@ -55,8 +62,18 @@ function range(tok: string): SurfRange | null {
   return { lo, hi: m[2] ? Number(m[2]) : lo };
 }
 
-/** Pull the Maui table out of the statewide SRF text. Null if it isn't there. */
-export function parseSurfText(text: string, issuedAt: string, island = 'Maui'): SurfForecast | null {
+/** Every island table in the statewide text. Null if none could be read. */
+export function parseSurfBulletin(text: string, issuedAt: string): SurfBulletin | null {
+  const tables: SurfBulletin['tables'] = {};
+  for (const t of SURF_TABLES) {
+    const fc = parseSurfText(text, issuedAt, t);
+    if (fc) tables[t] = fc;
+  }
+  return Object.keys(tables).length ? { issuedAt, tables } : null;
+}
+
+/** Pull one island's table out of the statewide SRF text. Null if it isn't there. */
+export function parseSurfText(text: string, issuedAt: string, island: SurfTable = 'Maui'): SurfForecast | null {
   const lines = text.split(/\r?\n/);
   const start = lines.findIndex((l) => l.trim() === `${island}-`);
   if (start === -1) return null;
@@ -99,7 +116,7 @@ export function surfForShores(fc: SurfForecast, shores: Shore[], col = 0): { sho
 
 const geoJson = { accept: 'application/ld+json' };
 
-export async function fetchSurf(now = new Date()): Promise<FeedResult<SurfForecast>> {
+export async function fetchSurf(now = new Date()): Promise<FeedResult<SurfBulletin>> {
   const source = surfSource();
   const fetchedAt = now.toISOString();
   try {
@@ -110,8 +127,8 @@ export async function fetchSurf(now = new Date()): Promise<FeedResult<SurfForeca
     if (!latest) return { status: 'unavailable', data: null, source, fetchedAt, error: 'No SRF issued' };
     const p = JSON.parse(await fetchText(latest, 8000, geoJson)) as { productText?: string; issuanceTime?: string };
     const issuedAt = p.issuanceTime ? new Date(p.issuanceTime).toISOString() : fetchedAt;
-    const fc = parseSurfText(p.productText ?? '', issuedAt);
-    if (!fc) return { status: 'unavailable', data: null, source, fetchedAt, error: 'No Maui table in SRF' };
+    const fc = parseSurfBulletin(p.productText ?? '', issuedAt);
+    if (!fc) return { status: 'unavailable', data: null, source, fetchedAt, error: 'No island tables in SRF' };
     const age = (now.getTime() - Date.parse(issuedAt)) / 3_600_000;
     return { status: age > SURF_STALE_HOURS ? 'stale' : 'ok', data: fc, source, fetchedAt };
   } catch (e) {

@@ -45,15 +45,19 @@ export interface FeedResult<T> {
 
 export type Activity = 'dive' | 'fish';
 
+export type IslandId = 'kauai' | 'oahu' | 'molokai' | 'lanai' | 'maui' | 'hawaii';
+
 export interface Spot {
   id: string;
   name: string;
+  /** Missing only in lists saved on the phone before the other islands were added (all Maui). */
+  island?: IslandId;
   area: string;
   activities: Activity[];
   lat: number;
   lon: number;
   /** NDBC id of the wave buoy that best represents swell reaching this spot. */
-  buoyId: string;
+  buoyId?: string;
   /** Buoys to fall back on, in order, when buoyId is offline or stale. Less representative. */
   backupBuoyIds: string[];
   /** Compass directions (deg true) of open ocean this spot is exposed to. */
@@ -68,8 +72,8 @@ export interface Spot {
   /** True when that gauge is on a different stream (a rough rain proxy). */
   streamGaugeIsProxy?: boolean;
   /**
-   * NWS zones whose alerts apply here: the shore zone (HIZ…), Maui County
-   * (HIC009) and the coastal waters off the spot (PHZ…).
+   * NWS zones whose alerts apply here: the shore zone (HIZ…), its county
+   * (HIC…) and the coastal waters off the spot (PHZ…).
    */
   alertZones: string[];
   tideStationId?: string;

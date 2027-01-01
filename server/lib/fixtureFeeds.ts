@@ -9,12 +9,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Feeds } from './conditions.js';
 import { buoySource, parseSpec, parseStandard } from './feeds/ndbc.js';
-import { parseHiLo, parseLatestLevel, tideSource } from './feeds/tides.js';
+import { parseHiLo, parseLatestLevel, levelSource, tideSource } from './feeds/tides.js';
 import { parseSwanCsv, swanSource } from './feeds/swan.js';
 import { gridSource, parseGridWind, parseLatestObservation, stationSource } from './feeds/nws.js';
 import { gaugeSource, parseFlow } from './feeds/usgs.js';
 import { alertsSource, parseAlerts } from './feeds/alerts.js';
-import { parseSurfText, surfSource } from './feeds/surf.js';
+import { parseSurfBulletin, surfSource } from './feeds/surf.js';
 import type { Source } from './types.js';
 
 // The SWAN, NWS and USGS samples are hand-built (see test/fixtures/README.md),
@@ -44,16 +44,16 @@ export const fixtureFeeds: Feeds = {
   },
   async surf(now) {
     // Real NWS SRF from 2026-12-07 3 PM HST (30-40 ft north-shore warning).
-    const fc = parseSurfText(read('nws-srf.txt'), '2026-12-08T01:03:00Z');
+    const fc = parseSurfBulletin(read('nws-srf.txt'), '2026-12-08T01:03:00Z');
     return { status: 'stale', data: fc, source: sample(surfSource()), fetchedAt: now.toISOString() };
   },
-  async waterLevel(now) {
-    return { status: 'ok', data: parseLatestLevel(read('water-level.json')), source: tideSource(), fetchedAt: now.toISOString() };
+  async waterLevel(id, now) {
+    return { status: 'ok', data: parseLatestLevel(read('water-level.json')), source: levelSource(id), fetchedAt: now.toISOString() };
   },
   async swan(spot, now) {
     // One sample grid (Olowalu); reused for every spot in demo mode.
     const fc = parseSwanCsv(read('swan-olowalu.sample.csv'), 20.809, -156.622);
-    return { status: 'stale', data: fc, source: sample(swanSource()), fetchedAt: now.toISOString() };
+    return { status: 'stale', data: fc, source: sample(swanSource(spot.island)), fetchedAt: now.toISOString() };
   },
   async stationWind(id, now) {
     const obs = parseLatestObservation(read('nws-obs.sample.json'));

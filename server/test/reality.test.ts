@@ -35,7 +35,7 @@ describe('NWS surf forecast (SRF)', () => {
     expect(parseSurfText('nothing here', SRF_ISSUED)).toBeNull();
   });
   it('labels it as an NWS forecast for the shore', () => {
-    const s = buildSurf(getSpot('kanaha')!, { status: 'ok', data: fc, source: { name: 'NWS', url: '' }, fetchedAt: '' }, new Date('2026-12-08T07:00:00Z'));
+    const s = buildSurf(getSpot('kanaha')!, { status: 'ok', data: { issuedAt: SRF_ISSUED, tables: { Maui: fc } }, source: { name: 'NWS', url: '' }, fetchedAt: '' }, new Date('2026-12-08T07:00:00Z'));
     expect(s.now).toMatchObject({ display: '30–40 ft', kind: 'forecast', stale: false, value: 40 });
     expect(s.now!.note).toMatch(/north-facing shores/);
     expect(s.periods[2]).toEqual({ label: 'Tuesday AM', display: '25–35 ft', hi: 35 });

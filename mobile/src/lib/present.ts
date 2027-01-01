@@ -46,7 +46,7 @@ export function region(spot: Spot): 'West' | 'South' | 'North' | 'East' {
 /** True when the swell shown came from a backup buoy, not the spot's own. */
 export function usesBackupBuoy(c: SpotConditions): boolean {
   const r = c.swell.primary ?? c.swell.significant;
-  return !!r && !r.source.name.includes(c.spot.buoyId);
+  return !!r && (!c.spot.buoyId || !r.source.name.includes(c.spot.buoyId));
 }
 
 export type SpotStatus = { tone: 'ok' | 'warn' | 'alert' | 'danger'; text: string };

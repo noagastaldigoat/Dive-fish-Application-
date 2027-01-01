@@ -1,3 +1,4 @@
+import { OTHER_ISLAND_SPOTS } from './spotsOtherIslands.js';
 import type { Spot } from './types.js';
 
 /**
@@ -34,7 +35,7 @@ const SOUTH_BACKUPS = ['51211']; // Pearl Harbor entrance (south swell)
 // Molokini is offshore (PHZ118 only); it also takes South Maui's shore zone,
 // since a south swell big enough for a surf advisory there reaches the crater.
 
-export const SPOTS: Spot[] = [
+const MAUI: Omit<Spot, 'island'>[] = [
   {
     id: 'olowalu',
     name: 'Olowalu',
@@ -371,6 +372,8 @@ export const SPOTS: Spot[] = [
     notes: 'Heavy shorebreak: neck and back injuries are common here.',
   },
 ];
+
+export const SPOTS: Spot[] = [...MAUI.map((s): Spot => ({ ...s, island: 'maui' })), ...OTHER_ISLAND_SPOTS];
 
 export function getSpot(id: string): Spot | undefined {
   return SPOTS.find((s) => s.id === id);

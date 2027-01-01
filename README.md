@@ -4,7 +4,7 @@
 
 **Docs:** [Architecture](docs/architecture.md) · [Deploy checklist](docs/deploy-checklist.md)
 
-Fishing and diving conditions for Maui spots, in one place: water clarity (estimate), swell, tides, sun and moon, with wind, runoff and 7-day history coming next.
+Fishing and diving conditions for spots on Kauaʻi, Oʻahu, Molokaʻi, Lānaʻi, Maui and Hawaiʻi Island, in one place: water clarity (estimate), swell, tides, sun and moon, with wind, runoff and 7-day history coming next.
 
 **Product rules the code follows**
 

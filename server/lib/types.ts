@@ -6,6 +6,8 @@
  * and how old it is. Nothing is shown without those three things.
  */
 
+import type { IslandId, SurfTable } from './islands.js';
+
 export type ReadingKind = 'measured' | 'forecast' | 'estimate' | 'computed';
 
 export interface Source {
@@ -47,12 +49,17 @@ export type Activity = 'dive' | 'fish';
 export interface Spot {
   id: string;
   name: string;
+  island: IslandId;
+  /** Side of the island; the words north/south/east/west drive the area filter. */
   area: string;
   activities: Activity[];
   lat: number;
   lon: number;
-  /** NDBC id of the wave buoy that best represents swell reaching this spot. */
-  buoyId: string;
+  /**
+   * NDBC id of the wave buoy that best represents swell reaching this spot.
+   * Omitted where no buoy does: the wave model at the spot leads there.
+   */
+  buoyId?: string;
   /** Buoys to fall back on, in order, when buoyId is offline or stale. Less representative. */
   backupBuoyIds: string[];
   /** Compass directions (deg true) of open ocean this spot is exposed to. */
@@ -67,17 +74,19 @@ export interface Spot {
   /** True when that gauge is on a different stream (a rough rain proxy). */
   streamGaugeIsProxy?: boolean;
   /**
-   * NWS zones whose alerts apply here: the shore zone (HIZ…), Maui County
-   * (HIC009) and the coastal waters off the spot (PHZ…).
+   * NWS zones whose alerts apply here: the shore zone (HIZ…), its county
+   * (HIC…) and the coastal waters off the spot (PHZ…).
    */
   alertZones: string[];
-  /** NOAA tide prediction station nearest in timing (see TIDE_STATIONS). Default Kahului. */
+  /** NOAA tide prediction station nearest in timing (see TIDE_STATIONS). Default Kahului (Maui only). */
   tideStationId?: string;
   /**
    * Which shore rows of the NWS surf forecast cover this spot. A spot open to
    * more than one takes the biggest.
    */
   surfShores: ('North' | 'West' | 'South' | 'East')[];
+  /** Which NWS surf table to read, where an island has two (Hawaiʻi Island). */
+  surfTable?: SurfTable;
 }
 
 export interface TideEvent {
